@@ -19,7 +19,7 @@ include:
 
 # The CUDA setups, on the gpu runner: CUDA 12.5 on RL9, and CUDA 13.0 on RL10
 # meson_args and cmake_args switch the GPU code on.
-meson-gpu:
+tcgm-cicd-meson-gpu:
   extends: [tcgm-cicd-meson, .tcgm-cicd-compiled-gpu-job]
   parallel:
     matrix:
@@ -28,7 +28,7 @@ meson-gpu:
       - OS: RL10
         SETUP: [cuda13_gnu_openblas, cuda13_gnu_mkl2023, cuda13_gnu_mkl2025, cuda13_intel2023, cuda13_intel2025]
 
-cmake-gpu:
+tcgm-cicd-cmake-gpu:
   extends: [tcgm-cicd-cmake, .tcgm-cicd-compiled-gpu-job]
   parallel:
     matrix:
