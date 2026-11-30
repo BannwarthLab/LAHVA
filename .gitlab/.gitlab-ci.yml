@@ -1,156 +1,38 @@
+# LAHVA's pipeline, from tcgm-cicd (https://gitlab.git.nrw/rwth-bannwarthlab/utils/tcgm-cicd):
+# a meson and a CMake build, tested with every setup in .gitlab/tcgm-cicd.toml, and the Doxygen
+# docs on Pages. tcgm-cicd's README, "C, C++ and Fortran projects", describes the jobs.
+
 include:
-  - local: .gitlab/common-scripts.yml
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/base@0
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/toolchain-meson@0
+    inputs:
+      os: [RL9, RL10]
+      setups: [gnu_openblas, gnu_mkl2023, gnu_mkl2025, intel2023, intel2025]
+      buildtype: debug
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/toolchain-cmake@0
+    inputs:
+      os: [RL9, RL10]  # the same as toolchain-meson's: they share the images
+      setups: [gnu_openblas, gnu_mkl2023, gnu_mkl2025, intel2023, intel2025]
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/docs-doxygen@0
+    inputs:
+      doxyfile: .gitlab/Doxyfile  # run from the repository root, as before
 
-stages:
-  - main-container
-  - main-testing
-  - documentation-build
-  - documentation-deploy
-
-# Containers
-.cpu_matrix: &cpu_matrix
+# The CUDA setups, on the gpu runner: CUDA 12.5 on RL9, and CUDA 13.0 on RL10
+# meson_args and cmake_args switch the GPU code on.
+meson-gpu:
+  extends: [tcgm-cicd-meson, .tcgm-cicd-compiled-gpu-job]
   parallel:
     matrix:
-      - OS:
-          - "RL9"
-          - "RL10"
-        COMPILER:
-          - "gnu-openblas"
-          - "gnu-mkl2023.2.0"
-          - "gnu-mkl2025.3.0"
-          - "intel2023.2.0-mkl2023.2.0"
-          - "intel2025.3.0-mkl2025.3.0"
-        GPU:
-          - "none"
+      - OS: RL9
+        SETUP: [cuda12_gnu_openblas, cuda12_gnu_mkl2023, cuda12_gnu_mkl2025, cuda12_intel2023, cuda12_intel2025]
+      - OS: RL10
+        SETUP: [cuda13_gnu_openblas, cuda13_gnu_mkl2023, cuda13_gnu_mkl2025, cuda13_intel2023, cuda13_intel2025]
 
-.gpu_matrix: &gpu_matrix
+cmake-gpu:
+  extends: [tcgm-cicd-cmake, .tcgm-cicd-compiled-gpu-job]
   parallel:
     matrix:
-      - OS: ["RL9"]
-        COMPILER:
-          - "gnu-openblas"
-          - "gnu-mkl2023.2.0"
-          - "gnu-mkl2025.3.0"
-          - "intel2023.2.0-mkl2023.2.0"
-          - "intel2025.3.0-mkl2025.3.0"
-        GPU:
-          - "cuda12.5"
-          - "cuda13.0"
-      - OS: ["RL10"]
-        COMPILER:
-          - "gnu-openblas"
-          - "gnu-mkl2023.2.0"
-          - "gnu-mkl2025.3.0"
-          - "intel2023.2.0-mkl2023.2.0"
-          - "intel2025.3.0-mkl2025.3.0"
-        GPU:
-          - "cuda13.0"
-
-# General testing
-.test_template: &test_template
-  variables:
-    CONTAINER_NAME: "${OS}-${COMPILER}-${GPU}"
-    APPTAINER_RECIPE: "${OS}-${COMPILER}-${GPU}.def"
-    APPTAINER_RECIPE_GENERATE_CMD: "python3 .gitlab/generate_recipe.py ${CONTAINER_NAME}"
-  artifacts:
-    when: on_failure
-    paths:
-      - _build/meson-logs/*txt
-      - _build/Testing/Temporary/*log
-
-# Main container building
-build-main-cpu-containers:
-  stage: main-container
-  extends: .build_container
-  tags:
-    - shell
-  <<: *cpu_matrix
-
-build-main-gpu-containers:
-  stage: main-container
-  extends: .build_container
-  tags:
-    - shell
-  <<: *gpu_matrix
-
-# Main testing
-main-test-cpu-meson:
-  <<: [*test_template, *cpu_matrix]
-  stage: main-testing
-  needs:
-    - build-main-cpu-containers
-  tags:
-    - cpu
-  before_script:
-    - !reference [.compiler_setup, script]
-  script:
-    - if [[ "$COMPILER" == *mkl* ]]; then LAPACK="mkl"; elif [[ "$COMPILER" == *openblas* ]]; then LAPACK="openblas"; fi
-    - meson setup _build --prefix=$CI_PROJECT_DIR/install --buildtype=debug -Dlapack=$LAPACK -Dgpu="disabled"
-    - !reference [.meson_test, script]
-
-main-test-gpu-meson:
-  <<: [*test_template, *gpu_matrix]
-  stage: main-testing
-  needs:
-    - build-main-gpu-containers
-  tags:
-    - gpu
-  before_script:
-    - !reference [.compiler_setup, script]
-  script:
-    - if [[ "$COMPILER" == *mkl* ]]; then LAPACK="mkl"; elif [[ "$COMPILER" == *openblas* ]]; then LAPACK="openblas"; fi
-    - meson setup _build --prefix=$CI_PROJECT_DIR/install --buildtype=debug -Dlapack=$LAPACK -Dgpu="enabled"
-    - !reference [.meson_test, script]
-
-main-test-cpu-cmake:
-  <<: [*test_template, *cpu_matrix]
-  stage: main-testing
-  needs:
-    - build-main-cpu-containers
-  tags:
-    - cpu
-  before_script:
-    - !reference [.compiler_setup, script]
-  script:
-    - case "$COMPILER" in gnu-openblas) LAPACK="openblas" ;; gnu-mkl*) LAPACK="mkl-rt" ;; intel*) LAPACK="mkl" ;; esac
-    - cmake -B _build -DCMAKE_INSTALL_PREFIX=$CI_PROJECT_DIR/install -DLAPACK_VENDOR=$LAPACK -DGPU=OFF
-    - !reference [.cmake_test, script]
-
-main-test-gpu-cmake:
-  <<: [*test_template, *gpu_matrix]
-  stage: main-testing
-  needs:
-    - build-main-gpu-containers
-  tags:
-    - gpu
-  before_script:
-    - !reference [.compiler_setup, script]
-  script:
-    - cmake -B _build -DCMAKE_INSTALL_PREFIX=$CI_PROJECT_DIR/install -DLAPACK_VENDOR=$LAPACK -DGPU=ON
-    - !reference [.cmake_test, script]
-
-# Documentation
-documentation-build:
-  stage: documentation-build
-  before_script:
-    - if ! command -v doxygen &> /dev/null; then module load doxygen; fi
-  script:
-  - doxygen .gitlab/Doxyfile
-  artifacts:
-    paths:
-    - doxygen/
-  tags:
-    - shell
-  
-documentation-deploy:
-  stage: documentation-deploy
-  script:
-  - mv doxygen/html/ public/
-  artifacts:
-    paths:
-    - public
-  rules:
-    - if: $CI_COMMIT_REF_NAME == $CI_DEFAULT_BRANCH
-  tags:
-    - shell
-
+      - OS: RL9
+        SETUP: [cuda12_gnu_openblas, cuda12_gnu_mkl2023, cuda12_gnu_mkl2025, cuda12_intel2023, cuda12_intel2025]
+      - OS: RL10
+        SETUP: [cuda13_gnu_openblas, cuda13_gnu_mkl2023, cuda13_gnu_mkl2025, cuda13_intel2023, cuda13_intel2025]
