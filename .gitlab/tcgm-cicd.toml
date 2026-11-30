@@ -40,7 +40,7 @@ lapack = "mkl2025.3"
 meson_args = ["-Dlapack=mkl", "-Dgpu=disabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl", "-DGPU=OFF"]
 
-# --- gpu runner, CUDA 12.5 on RL9: meson-gpu and cmake-gpu ------------------------------------
+# --- gpu runner, CUDA 12.5 on RL9: tcgm-cicd-meson-gpu and tcgm-cicd-cmake-gpu ----------------
 
 [setups.cuda12_gnu_openblas]
 compiler = "gnu"
@@ -82,7 +82,7 @@ only = { os = ["RL9"] }
 meson_args = ["-Dlapack=mkl", "-Dgpu=enabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl", "-DGPU=ON"]
 
-# --- gpu runner, CUDA 13.0 on RL10: meson-gpu and cmake-gpu -----------------------------------
+# --- gpu runner, CUDA 13.0 on RL10: tcgm-cicd-meson-gpu and tcgm-cicd-cmake-gpu ---------------
 
 [setups.cuda13_gnu_openblas]
 compiler = "gnu"
