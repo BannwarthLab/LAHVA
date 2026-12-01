@@ -1,20 +1,23 @@
 # LAHVA's pipeline, from tcgm-cicd (https://gitlab.git.nrw/rwth-bannwarthlab/utils/tcgm-cicd):
-# a meson and a CMake build, tested with every setup in .gitlab/tcgm-cicd.toml, and the Doxygen
-# docs on Pages. tcgm-cicd's README, "C, C++ and Fortran projects", describes the jobs.
+# a meson and a CMake build, tested with every setup, and the Doxygen docs on Pages. tcgm-cicd's
+# README, "C, C++ and Fortran projects", describes the jobs.
 #
-# The builds run in a child pipeline that follows the setups file: every setup, each on the OS
-# its `only` allows, the CPU setups on the cpu runner, the CUDA setups on the gpu runner
-# (tcgm-cicd-meson-gpu, tcgm-cicd-cmake-gpu): CUDA 12.5 on RL9, CUDA 13.0 on RL10.
+# The setups are tcgm-cicd's built-in ones, with LAHVA's build options from .gitlab/tcgm-cicd.toml.
+# The builds run in a child pipeline: all setups (all-cpu and all-gpu), each on its OS, the CPU
+# setups on the cpu runner, the CUDA setups on the gpu runner (tcgm-cicd-meson-gpu,
+# tcgm-cicd-cmake-gpu): CUDA 12.5 on RL9, CUDA 13.0 on RL10.
 
 include:
   - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/base@0
   - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/toolchain-meson@0
     inputs:
       os: [RL9, RL10]
+      setups: [all-cpu, all-gpu]  # the CUDA setups too
       buildtype: debug
   - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/toolchain-cmake@0
     inputs:
-      os: [RL9, RL10]  # the same as toolchain-meson's: they share the child pipeline
+      os: [RL9, RL10]  # os and setups the same as toolchain-meson's: they share the child pipeline
+      setups: [all-cpu, all-gpu]
   - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/docs-doxygen@0
     inputs:
       doxyfile: .gitlab/Doxyfile  # run from the repository root, as before
