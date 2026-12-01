@@ -1,38 +1,20 @@
 # LAHVA's pipeline, from tcgm-cicd (https://gitlab.git.nrw/rwth-bannwarthlab/utils/tcgm-cicd):
 # a meson and a CMake build, tested with every setup in .gitlab/tcgm-cicd.toml, and the Doxygen
 # docs on Pages. tcgm-cicd's README, "C, C++ and Fortran projects", describes the jobs.
+#
+# The builds run in a child pipeline that follows the setups file: every setup, each on the OS
+# its `only` allows, the CPU setups on the cpu runner, the CUDA setups on the gpu runner
+# (tcgm-cicd-meson-gpu, tcgm-cicd-cmake-gpu): CUDA 12.5 on RL9, CUDA 13.0 on RL10.
 
 include:
   - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/base@0
   - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/toolchain-meson@0
     inputs:
       os: [RL9, RL10]
-      setups: [gnu_openblas, gnu_mkl2023, gnu_mkl2025, intel2023, intel2025]
       buildtype: debug
   - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/toolchain-cmake@0
     inputs:
-      os: [RL9, RL10]  # the same as toolchain-meson's: they share the images
-      setups: [gnu_openblas, gnu_mkl2023, gnu_mkl2025, intel2023, intel2025]
+      os: [RL9, RL10]  # the same as toolchain-meson's: they share the child pipeline
   - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/docs-doxygen@0
     inputs:
       doxyfile: .gitlab/Doxyfile  # run from the repository root, as before
-
-# The CUDA setups, on the gpu runner: CUDA 12.5 on RL9, and CUDA 13.0 on RL10
-# meson_args and cmake_args switch the GPU code on.
-tcgm-cicd-meson-gpu:
-  extends: [tcgm-cicd-meson, .tcgm-cicd-compiled-gpu-job]
-  parallel:
-    matrix:
-      - OS: RL9
-        SETUP: [cuda12_gnu_openblas, cuda12_gnu_mkl2023, cuda12_gnu_mkl2025, cuda12_intel2023, cuda12_intel2025]
-      - OS: RL10
-        SETUP: [cuda13_gnu_openblas, cuda13_gnu_mkl2023, cuda13_gnu_mkl2025, cuda13_intel2023, cuda13_intel2025]
-
-tcgm-cicd-cmake-gpu:
-  extends: [tcgm-cicd-cmake, .tcgm-cicd-compiled-gpu-job]
-  parallel:
-    matrix:
-      - OS: RL9
-        SETUP: [cuda12_gnu_openblas, cuda12_gnu_mkl2023, cuda12_gnu_mkl2025, cuda12_intel2023, cuda12_intel2025]
-      - OS: RL10
-        SETUP: [cuda13_gnu_openblas, cuda13_gnu_mkl2023, cuda13_gnu_mkl2025, cuda13_intel2023, cuda13_intel2025]
