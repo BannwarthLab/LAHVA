@@ -27,11 +27,11 @@ namespace lahva
 
         /// @brief Host wrapper for type-converting tensor copy.
         template<typename in, typename out>
-        void CopyTensors(const unsigned long size, const in* d_in, out* d_out)
+        void CopyTensors(const unsigned long size, const in* d_in, out* d_out, cudaStream_t stream)
         {
             unsigned int blockSize = 512;
             int gridSize = (int)((size + blockSize - 1) / blockSize);
-            CopyTensors_<in, out><<<gridSize, blockSize, 0, 0>>>(size, d_in, d_out);
+            CopyTensors_<in, out><<<gridSize, blockSize, 0, stream>>>(size, d_in, d_out);
         }
 
         /// @brief GPU kernel for scaled vector addition (float to double) with FMA.
@@ -284,12 +284,12 @@ namespace lahva
         template double Sum_<double>(const CudaRuntime& cudart, const Tensor_<double>& in, Tensor_<double>& res);
         template void ApplyKernel<float, fabs_gpu<float>>(const CudaRuntime& cudart, Tensor_<float>& in, fabs_gpu<float> operation);
         template void ApplyKernel<double, fabs_gpu<double>>(const CudaRuntime& cudart, Tensor_<double>& in, fabs_gpu<double> operation);
-        template void CopyTensors<double, double>(const unsigned long size, const double* d_in, double* d_out);
-        template void CopyTensors<float, float>(const unsigned long size, const float* d_in, float* d_out);
-        template void CopyTensors<double, float>(const unsigned long size, const double* d_in, float* d_out);
-        template void CopyTensors<float, double>(const unsigned long size, const float* d_in, double* d_out);
-        template void CopyTensors<int, int>(const unsigned long size, const int* d_in, int* d_out);
-        template void CopyTensors<__half, __half>(const unsigned long size, const __half* d_in, __half* d_out);
+        template void CopyTensors<double, double>(const unsigned long size, const double* d_in, double* d_out, cudaStream_t stream);
+        template void CopyTensors<float, float>(const unsigned long size, const float* d_in, float* d_out, cudaStream_t stream);
+        template void CopyTensors<double, float>(const unsigned long size, const double* d_in, float* d_out, cudaStream_t stream);
+        template void CopyTensors<float, double>(const unsigned long size, const float* d_in, double* d_out, cudaStream_t stream);
+        template void CopyTensors<int, int>(const unsigned long size, const int* d_in, int* d_out, cudaStream_t stream);
+        template void CopyTensors<__half, __half>(const unsigned long size, const __half* d_in, __half* d_out, cudaStream_t stream);
     } // namespace gpu
     
 } // namespace lahva
