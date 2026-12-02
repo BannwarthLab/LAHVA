@@ -35,7 +35,7 @@ namespace lahva
 
         // Forward declaration for CopyTensors
         template <typename in, typename out>
-        void CopyTensors(const unsigned long size, const in *d_in, out *d_out);
+        void CopyTensors(const unsigned long size, const in *d_in, out *d_out, cudaStream_t stream);
 
         /// @brief GPU-based tensor with dual memory management and CUDA integration
         /// Base class for GPU tensors providing automatic memory management on both CPU and GPU.
@@ -79,7 +79,7 @@ namespace lahva
                 if (other.is_on_device_)
                 {
                     this->device_ptr_.reset(gpualloc_.allocate(this->size()));
-                    CopyTensors(other.size(), other.gpu_data(), this->gpu_data());
+                    CopyTensors(other.size(), other.gpu_data(), this->gpu_data(), gpualloc_.getStream());
                 }
             };
 
@@ -121,7 +121,7 @@ namespace lahva
                     if (other.is_on_device_)
                     {
                         this->device_ptr_.reset(gpualloc_.allocate(this->size()));
-                        CopyTensors(other.size(), other.gpu_data(), this->gpu_data());
+                        CopyTensors(other.size(), other.gpu_data(), this->gpu_data(), gpualloc_.getStream());
                     }
                 }
                 return *this;
