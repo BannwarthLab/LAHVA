@@ -251,12 +251,10 @@ namespace lahva
             void deallocateGPU(const CudaRuntime &) const;
 
             /// @brief Get GPU memory allocator
-            /// @return GPU allocator instance by move
-            GPUAllocator get_gpuallocator() const { return std::move(gpualloc_); };
-
-            /// @brief Get GPU memory allocator
-            /// @return GPU allocator instance by reference
-            GPUAllocator get_gpuallocator() { return gpualloc_; };
+            /// @return copy of the GPU allocator instance, including its stream
+            /// @note Returns a copy, never moves: moving would strip this tensor's
+            ///       allocator of its stream, so later copies of it would run on stream 0
+            GPUAllocator get_gpuallocator() const { return gpualloc_; };
         };
 
         /// @brief Implementation: Allocate GPU device memory with CUDA runtime context
