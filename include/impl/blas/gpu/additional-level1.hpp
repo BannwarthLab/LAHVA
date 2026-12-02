@@ -26,8 +26,9 @@ namespace lahva
         /// @param size Number of elements to copy
         /// @param d_in Pointer to source data on GPU device
         /// @param d_out Pointer to destination data on GPU device
+        /// @param stream CUDA stream to launch the copy on (0 for the default stream)
         template<typename in, typename out>
-        void CopyTensors(const unsigned long size, const in* d_in, out* d_out);
+        void CopyTensors(const unsigned long size, const in* d_in, out* d_out, cudaStream_t stream);
 
         /// @brief Computes element-wise product (Hadamard product) of GPU tensor with itself in-place.
         ///

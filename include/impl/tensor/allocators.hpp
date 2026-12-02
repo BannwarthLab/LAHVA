@@ -135,6 +135,10 @@ namespace lahva
         /// @note Default implementation is empty for synchronous allocators
         virtual void setStream(std::shared_ptr<cudaStream_t>& stream) const {};
 
+        /// @brief Get the CUDA stream used for asynchronous operations
+        /// @return stream handle, or 0 (default stream) for synchronous allocators
+        virtual cudaStream_t getStream() const { return 0; };
+
         /// @brief Set target CUDA device for subsequent operations
         /// @param[in] device CUDA device ID to use
         /// @note Must be called before allocate/deallocate on multi-GPU systems
@@ -489,6 +493,10 @@ namespace lahva
         /// @note Setting stream enables cudaMallocAsync/cudaMemcpyAsync
         void setStream(std::shared_ptr<cudaStream_t>& stream)  const override {
              stream_ = stream;};
+
+        /// @brief Get the CUDA stream used for asynchronous operations
+        /// @return stream handle, or 0 (default stream) if no stream is set
+        cudaStream_t getStream() const override { return stream_ ? *stream_ : 0; };
     };
 #endif
 } // namespace lahva
