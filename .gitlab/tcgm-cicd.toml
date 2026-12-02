@@ -1,125 +1,77 @@
-# LAHVA's setups for tcgm-cicd (.gitlab/.gitlab-ci.yml): the build environments it is tested
-# with. One per compiler and LAPACK, on RL9 and RL10, and each again with CUDA for the gpu runner
-# (12.5 on RL9, 13.0 on RL10: NVIDIA has no CUDA 12 for RHEL 10); meson_args and
-# cmake_args select the same LAPACK and GPU support in LAHVA's build as the old jobs did.
+# LAHVA's setups for tcgm-cicd (.gitlab/.gitlab-ci.yml): the build options of the setups it is
+# tested with.
 #
-# The compilers, MKL and CUDA go into tcgm-cicd's base images, which tcgm-cicd builds itself every
-# week (its images/compiled-prebuild.toml has all of these components); LAHVA's pipeline only builds
-# its project images on top. A setup with other components would build its own base image.
-# Keys: tcgm-cicd's README, "Setups".
+# The setups themselves are tcgm-cicd's built-in ones, which are LAHVA's: one per compiler and
+# LAPACK, on RL9 and RL10, and each again with CUDA, which runs on the gpu runner (12.5 on RL9,
+# 13.0 on RL10: NVIDIA has no CUDA 12 for RHEL 10). tcgm-cicd prebuilds their base images every
+# week; LAHVA's pipeline only builds its project images on top.
+#
+# A table with a built-in's name changes only the keys it sets, here meson_args and cmake_args:
+# they select the same LAPACK and GPU support in LAHVA's build as the old jobs did. Compiler,
+# LAPACK, CUDA and `only` stay the built-in's. Keys: tcgm-cicd's README, "Setups".
 
-# --- cpu runner: tcgm-cicd-meson and tcgm-cicd-cmake, RL9 and RL10 ----------------------------
+# --- cpu runner: tcgm-cicd-meson and tcgm-cicd-cmake, RL9 and RL10 ---------------------------
 
 [setups.gnu_openblas]
-compiler = "gnu"
-lapack = "openblas"
 meson_args = ["-Dlapack=openblas", "-Dgpu=disabled"]
 cmake_args = ["-DLAPACK_VENDOR=openblas", "-DGPU=OFF"]
 
 [setups.gnu_mkl2023]
-compiler = "gnu"
-lapack = "mkl2023.2.0"
 meson_args = ["-Dlapack=mkl", "-Dgpu=disabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl-rt", "-DGPU=OFF"]
 
 [setups.gnu_mkl2025]
-compiler = "gnu"
-lapack = "mkl2025.3"
 meson_args = ["-Dlapack=mkl", "-Dgpu=disabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl-rt", "-DGPU=OFF"]
 
 [setups.intel2023]
-compiler = "intel2023.2.0"
-lapack = "mkl2023.2.0"
 meson_args = ["-Dlapack=mkl", "-Dgpu=disabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl", "-DGPU=OFF"]
 
 [setups.intel2025]
-compiler = "intel2025.3"
-lapack = "mkl2025.3"
 meson_args = ["-Dlapack=mkl", "-Dgpu=disabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl", "-DGPU=OFF"]
 
-# --- gpu runner, CUDA 12.5 on RL9: tcgm-cicd-meson-gpu and tcgm-cicd-cmake-gpu ----------------
+# --- gpu runner, CUDA 12.5 on RL9: tcgm-cicd-meson-gpu and tcgm-cicd-cmake-gpu ---------------
 
 [setups.cuda12_gnu_openblas]
-compiler = "gnu"
-lapack = "openblas"
-gpu = "cuda12.5"
-only = { os = ["RL9"] }
 meson_args = ["-Dlapack=openblas", "-Dgpu=enabled"]
 cmake_args = ["-DLAPACK_VENDOR=openblas", "-DGPU=ON"]
 
 [setups.cuda12_gnu_mkl2023]
-compiler = "gnu"
-lapack = "mkl2023.2.0"
-gpu = "cuda12.5"
-only = { os = ["RL9"] }
 meson_args = ["-Dlapack=mkl", "-Dgpu=enabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl-rt", "-DGPU=ON"]
 
 [setups.cuda12_gnu_mkl2025]
-compiler = "gnu"
-lapack = "mkl2025.3"
-gpu = "cuda12.5"
-only = { os = ["RL9"] }
 meson_args = ["-Dlapack=mkl", "-Dgpu=enabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl-rt", "-DGPU=ON"]
 
 [setups.cuda12_intel2023]
-compiler = "intel2023.2.0"
-lapack = "mkl2023.2.0"
-gpu = "cuda12.5"
-only = { os = ["RL9"] }
 meson_args = ["-Dlapack=mkl", "-Dgpu=enabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl", "-DGPU=ON"]
 
 [setups.cuda12_intel2025]
-compiler = "intel2025.3"
-lapack = "mkl2025.3"
-gpu = "cuda12.5"
-only = { os = ["RL9"] }
 meson_args = ["-Dlapack=mkl", "-Dgpu=enabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl", "-DGPU=ON"]
 
-# --- gpu runner, CUDA 13.0 on RL10: tcgm-cicd-meson-gpu and tcgm-cicd-cmake-gpu ---------------
+# --- gpu runner, CUDA 13.0 on RL10: tcgm-cicd-meson-gpu and tcgm-cicd-cmake-gpu --------------
 
 [setups.cuda13_gnu_openblas]
-compiler = "gnu"
-lapack = "openblas"
-gpu = "cuda13.0"
-only = { os = ["RL10"] }
 meson_args = ["-Dlapack=openblas", "-Dgpu=enabled"]
 cmake_args = ["-DLAPACK_VENDOR=openblas", "-DGPU=ON"]
 
 [setups.cuda13_gnu_mkl2023]
-compiler = "gnu"
-lapack = "mkl2023.2.0"
-gpu = "cuda13.0"
-only = { os = ["RL10"] }
 meson_args = ["-Dlapack=mkl", "-Dgpu=enabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl-rt", "-DGPU=ON"]
 
 [setups.cuda13_gnu_mkl2025]
-compiler = "gnu"
-lapack = "mkl2025.3"
-gpu = "cuda13.0"
-only = { os = ["RL10"] }
 meson_args = ["-Dlapack=mkl", "-Dgpu=enabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl-rt", "-DGPU=ON"]
 
 [setups.cuda13_intel2023]
-compiler = "intel2023.2.0"
-lapack = "mkl2023.2.0"
-gpu = "cuda13.0"
-only = { os = ["RL10"] }
 meson_args = ["-Dlapack=mkl", "-Dgpu=enabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl", "-DGPU=ON"]
 
 [setups.cuda13_intel2025]
-compiler = "intel2025.3"
-lapack = "mkl2025.3"
-gpu = "cuda13.0"
-only = { os = ["RL10"] }
 meson_args = ["-Dlapack=mkl", "-Dgpu=enabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl", "-DGPU=ON"]

@@ -35,7 +35,7 @@ namespace lahva
 
         // Forward declaration for CopyTensors
         template <typename in, typename out>
-        void CopyTensors(const unsigned long size, const in *d_in, out *d_out);
+        void CopyTensors(const unsigned long size, const in *d_in, out *d_out, cudaStream_t stream);
 
         /// @brief GPU-based tensor with dual memory management and CUDA integration
         /// Base class for GPU tensors providing automatic memory management on both CPU and GPU.
@@ -79,7 +79,7 @@ namespace lahva
                 if (other.is_on_device_)
                 {
                     this->device_ptr_.reset(gpualloc_.allocate(this->size()));
-                    CopyTensors(other.size(), other.gpu_data(), this->gpu_data());
+                    CopyTensors(other.size(), other.gpu_data(), this->gpu_data(), gpualloc_.getStream());
                 }
             };
 
@@ -121,7 +121,7 @@ namespace lahva
                     if (other.is_on_device_)
                     {
                         this->device_ptr_.reset(gpualloc_.allocate(this->size()));
-                        CopyTensors(other.size(), other.gpu_data(), this->gpu_data());
+                        CopyTensors(other.size(), other.gpu_data(), this->gpu_data(), gpualloc_.getStream());
                     }
                 }
                 return *this;
@@ -251,12 +251,10 @@ namespace lahva
             void deallocateGPU(const CudaRuntime &) const;
 
             /// @brief Get GPU memory allocator
-            /// @return GPU allocator instance by move
-            GPUAllocator get_gpuallocator() const { return std::move(gpualloc_); };
-
-            /// @brief Get GPU memory allocator
-            /// @return GPU allocator instance by reference
-            GPUAllocator get_gpuallocator() { return gpualloc_; };
+            /// @return copy of the GPU allocator instance, including its stream
+            /// @note Returns a copy, never moves: moving would strip this tensor's
+            ///       allocator of its stream, so later copies of it would run on stream 0
+            GPUAllocator get_gpuallocator() const { return gpualloc_; };
         };
 
         /// @brief Implementation: Allocate GPU device memory with CUDA runtime context
