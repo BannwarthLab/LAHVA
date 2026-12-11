@@ -1,5 +1,6 @@
 #include "test_common.h"
 #include "array_utils.hpp"
+#include <vector>
 
 using namespace lahva::gpu;
 using lahva::Shape;
@@ -468,23 +469,50 @@ int test_gpu_matrix_float_operations() {
 template <typename T>
 int test_symmetrize_cpu_gpu(CudaRuntime& cudart)
 {
-    const int n = 10;
+    for (size_t n : {10, 65, 128, 256, 520, 1024}) {
+        CPUMatrix<T> cpu_mat(Shape(n, n), 0.0);
+        fill_with_rd_values(cpu_mat);
 
-    CPUMatrix<T> cpu_mat(Shape(n, n), 0.0);
-    fill_with_rd_values(cpu_mat);
+        GPUMatrix<T> gpu_mat(Shape(n, n), 0.0);
+        lahva::cpu::CopyVectors(cpu_mat, gpu_mat);
+        gpu_mat.copy2device(cudart);
 
-    GPUMatrix<T> gpu_mat(Shape(n, n), 0.0);
-    lahva::cpu::CopyVectors(cpu_mat, gpu_mat);
-    gpu_mat.copy2device(cudart);
+        cpu_mat.symmetrize();
+        gpu_mat.symmetrize(cudart);
 
-    cpu_mat.symmetrize();
-    gpu_mat.symmetrize(cudart);
+        gpu_mat.copy2host(cudart);
+        cudart.synchronize();
 
-    gpu_mat.copy2host(cudart);
-    cudart.synchronize();
+        if (!check(gpu_mat.data(), cpu_mat.data(), cpu_mat.size(),
+                   check_msg(get_type_name<T>(), "n=" + std::to_string(n)))) return TEST_FAIL;
+    }
+    return TEST_PASS;
+}
 
-    if (!check(gpu_mat.data(), cpu_mat.data(), cpu_mat.size(), check_msg(get_type_name<T>(), ""))) return TEST_FAIL;
+/// Host-side symmetrize() of the GPU Matrix: every element must equal (A(i,j) + A(j,i)) / 2
+template <typename T>
+int test_symmetrize_host_sizes()
+{
+    for (size_t n : {1, 2, 7, 9, 63, 64, 65, 128, 129, 256, 300, 512, 520, 730, 1024}) {
+        GPUMatrix<T> m(Shape(n, n), 0.0);
+        for (size_t k = 0; k < n * n; k++)
+            m.data()[k] = (T)((k * 7919) % 1009) / (T)17;  // non-symmetric, deterministic
+        std::vector<T> ref(m.data(), m.data() + n * n);
 
+        m.symmetrize();
+
+        for (size_t j = 0; j < n; j++) {
+            for (size_t i = 0; i < n; i++) {
+                T expected = (T)0.5 * (ref[i + j * n] + ref[j + i * n]);
+                if (m.data()[i + j * n] != expected) {
+                    std::cerr << check_msg(get_type_name<T>(), "n=" + std::to_string(n) + " i=" + std::to_string(i) +
+                                                                   " j=" + std::to_string(j))
+                              << std::endl;
+                    return TEST_FAIL;
+                }
+            }
+        }
+    }
     return TEST_PASS;
 }
 
@@ -987,6 +1015,8 @@ int main() {
     // GPU Matrix Attributes (from mat-attributes)
     total_failures += test_symmetrize_cpu_gpu<double>(cudart);
     total_failures += test_symmetrize_cpu_gpu<float>(cudart);
+    total_failures += test_symmetrize_host_sizes<double>();
+    total_failures += test_symmetrize_host_sizes<float>();
     total_failures += test_get_diagonal_cpu_gpu<double>(cudart);
     total_failures += test_get_diagonal_cpu_gpu<float>(cudart);
     total_failures += test_set_diagonal_cpu_gpu<double>(cudart);

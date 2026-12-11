@@ -316,6 +316,32 @@ int test_matrix_symmetrize() {
     return TEST_PASS;
 }
 
+/// Every element must equal (A(i,j) + A(j,i)) / 2 exactly
+template <typename T>
+int test_matrix_symmetrize_sizes() {
+    for (size_t n : {1, 2, 7, 9, 63, 64, 65, 128, 129, 256, 300, 512, 520, 730, 1024}) {
+        Matrix<T> m(Shape{n, n});
+        for (size_t k = 0; k < n * n; k++)
+            m.data()[k] = (T)((k * 7919) % 1009) / (T)17;  // non-symmetric, deterministic
+        Matrix<T> ref = m;
+
+        m.symmetrize();
+
+        for (size_t j = 0; j < n; j++) {
+            for (size_t i = 0; i < n; i++) {
+                T expected = (T)0.5 * (ref(i, j) + ref(j, i));
+                if (m(i, j) != expected) {
+                    std::cerr << check_msg(get_type_name<T>(), "n=" + std::to_string(n) + " i=" + std::to_string(i) +
+                                                                   " j=" + std::to_string(j))
+                              << std::endl;
+                    return TEST_FAIL;
+                }
+            }
+        }
+    }
+    return TEST_PASS;
+}
+
 template <typename T>
 int test_matrix_get_diagonal() {
     Shape s = Shape{4, 4};
@@ -414,11 +440,13 @@ int main() {
 
     // Operations - double
     total_failures += test_matrix_symmetrize<double>();
+    total_failures += test_matrix_symmetrize_sizes<double>();
     total_failures += test_matrix_get_diagonal<double>();
     total_failures += test_matrix_is_square<double>();
 
     // Operations - float
     total_failures += test_matrix_symmetrize<float>();
+    total_failures += test_matrix_symmetrize_sizes<float>();
     total_failures += test_matrix_get_diagonal<float>();
     total_failures += test_matrix_is_square<float>();
 
