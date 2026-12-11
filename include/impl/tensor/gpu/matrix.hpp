@@ -8,6 +8,8 @@
 #pragma once
 
 #include "impl/blas/cpu/level1.h"
+#include <algorithm>
+#include <cstdint>
 #include "impl/tensor/allocators.hpp"
 #include "impl/tensor/cpu/tensor.hpp"
 #include "impl/tensor/gpu/vector.hpp"
@@ -472,17 +474,23 @@ namespace lahva
         void Matrix<T, Allocator, GPUAllocator>::symmetrize()
         {
             assert(n_cols_ == n_rows_);
-
-            Matrix<T, Allocator, GPUAllocator> copy = *this;
-#pragma omp parallel for ordered schedule(static)
-            for (size_t i = 0; i < n_cols_; i++)
-            {
-                for (size_t j = 0; j < n_cols_; j++)
+            const size_t n = n_rows_, tile = 64, line = std::max<size_t>(1, 64 / sizeof(T));
+            const size_t mb = (n * sizeof(T)) % 1024 == 0 ? line : tile;
+            const int64_t nb = static_cast<int64_t>((n + tile - 1) / tile);
+            T *a = this->data_;
+#pragma omp parallel for collapse(2) schedule(dynamic) if (n * n * sizeof(T) >= (size_t(2) << 20))
+            for (int64_t bj = 0; bj < nb; ++bj)
+                for (int64_t bi = 0; bi < nb; ++bi)
                 {
-#pragma omp ordered
-                    this->data_[this->data_id_(i, j)] = 0.5 * (copy(i, j) + copy(j, i));
+                    if (bi > bj)
+                        continue;
+                    const size_t i0 = bi * tile, j0 = bj * tile, i1 = std::min(i0 + tile, n), j1 = std::min(j0 + tile, n);
+                    for (size_t jb = j0; jb < j1; jb += mb)
+                        for (size_t ib = i0; ib < (bi == bj ? jb + 1 : i1); ib += mb)
+                            for (size_t j = jb; j < std::min(jb + mb, j1); ++j)
+                                for (size_t i = ib; i < (ib == jb ? j : std::min(ib + mb, i1)); ++i)
+                                    a[i + j * n] = a[j + i * n] = T(0.5) * (a[i + j * n] + a[j + i * n]);
                 }
-            }
         }
 
         /// @brief Implementation: Symmetrize matrix on GPU using CUDA kernel
