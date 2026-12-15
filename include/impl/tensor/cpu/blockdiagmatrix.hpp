@@ -436,7 +436,8 @@ namespace lahva
         //! @brief Print all blocks to console, one table per block
         //! @param[in] digits number of significant digits
         //! @param[in] zero_tol entries with |a_ij| < zero_tol are printed as 0 (default: machine epsilon of T)
-        //! @param[in] format PrintFormat::plain or PrintFormat::latex (one tabular per block)
+        //! @param[in] format PrintFormat::plain or PrintFormat::latex (one tabular per block, headers as % comments)
+        //! @note Outputs header with total dimensions, then each block with position and data.
         void print(int digits = 6, double zero_tol = default_zero_tol<T>(), PrintFormat format = PrintFormat::plain) const {
             print(std::cout, digits, zero_tol, format);
         }
@@ -445,11 +446,18 @@ namespace lahva
         //! @param[in,out] os output stream
         //! @param[in] digits number of significant digits
         //! @param[in] zero_tol entries with |a_ij| < zero_tol are printed as 0 (default: machine epsilon of T)
-        //! @param[in] format PrintFormat::plain or PrintFormat::latex (one tabular per block)
+        //! @param[in] format PrintFormat::plain or PrintFormat::latex (one tabular per block, headers as % comments)
+        //! @note Outputs header with total dimensions, then each block with position and data.
         void print(std::ostream &os, int digits = 6, double zero_tol = default_zero_tol<T>(),
                    PrintFormat format = PrintFormat::plain) const {
+            const char *prefix = (format == PrintFormat::latex) ? "% " : "";
+            os << prefix << "BlockDiagMatrix (" << n_rows_ << " x " << n_cols_ << ")" << std::endl;
+            size_t row_pos = 0, col_pos = 0;
             for (size_t i=0; i < matrices.size(); i++) {
+                os << prefix << "Block at (" << row_pos << ", " << col_pos << ")" << std::endl;
                 matrices[i].print(os, digits, zero_tol, format);
+                row_pos += matrices[i].shape().first;
+                col_pos += matrices[i].shape().second;
             }
         }
 
@@ -457,7 +465,7 @@ namespace lahva
         //! @param[in] file File path to write block data to
         //! @param[in] digits number of significant digits
         //! @param[in] zero_tol entries with |a_ij| < zero_tol are printed as 0 (default: machine epsilon of T)
-        //! @param[in] format PrintFormat::plain or PrintFormat::latex (one tabular per block)
+        //! @param[in] format PrintFormat::plain or PrintFormat::latex (one tabular per block, headers as % comments)
         void print(const char* file, int digits = 6, double zero_tol = default_zero_tol<T>(),
                    PrintFormat format = PrintFormat::plain) const
         {
