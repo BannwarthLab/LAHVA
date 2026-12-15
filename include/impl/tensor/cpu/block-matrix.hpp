@@ -129,8 +129,11 @@ namespace lahva
             /// @brief Print the full block matrix with right-aligned columns
             /// @param[in] digits number of significant digits
             /// @param[in] zero_tol entries with |a_ij| < zero_tol are printed as 0 (default: machine epsilon of T)
-            /// @param[in] format PrintFormat::plain or PrintFormat::latex (tabular environment)
+            /// @param[in] format PrintFormat::plain or PrintFormat::latex (tabular environment, header as % comment)
+            /// @note Outputs a header with total dimensions, then the full matrix.
             void print(int digits = 6, double zero_tol = default_zero_tol<T>(), PrintFormat format = PrintFormat::plain) const {
+                const char *prefix = (format == PrintFormat::latex) ? "% " : "";
+                std::cout << prefix << "BlockMatrix (" << this->n_rows_ << " x " << this->n_cols_ << ")" << std::endl;
                 // Call parent Matrix print if data is allocated
                 if (this->data() != nullptr && this->n_rows_ > 0 && this->n_cols_ > 0) {
                     Matrix<T, Allocator>::print(digits, zero_tol, format);
