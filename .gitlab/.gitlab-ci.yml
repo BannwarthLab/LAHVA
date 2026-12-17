@@ -8,16 +8,16 @@
 # tcgm-cicd-cmake-gpu): CUDA 12.5 on RL9, CUDA 13.0 on RL10.
 
 include:
-  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/base@0
-  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/toolchain-meson@0
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/base@0
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/toolchain-meson@0
     inputs:
       os: [RL9, RL10]
       setups: [all-cpu, all-gpu]  # the CUDA setups too
       buildtype: debug
-  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/toolchain-cmake@0
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/toolchain-cmake@0
     inputs:
       os: [RL9, RL10]  # os and setups the same as toolchain-meson's: they share the child pipeline
       setups: [all-cpu, all-gpu]
-  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/utils/tcgm-cicd/docs-doxygen@0
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/docs-doxygen@0
     inputs:
       doxyfile: .gitlab/Doxyfile  # run from the repository root, as before
