@@ -119,7 +119,7 @@ Before building LAHVA, ensure the following dependencies are installed on your s
   - GCC (GNU 11.x+)
   - Intel C++ Compiler (2023.2.0+)
   - Microsoft Visual C++ (Visual Studio 2022), CPU only
-- Meson 1.3.0+ or CMake 3.18+
+- Meson 1.8.1+ or CMake 3.18+
 
 **For CPU-Only Builds:**
 - BLAS library: OpenBLAS or Intel MKL (2023.2.0+)
