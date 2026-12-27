@@ -6,7 +6,8 @@
 # The builds run in a child pipeline: all setups (all-cpu and all-gpu), each on its OS, the CPU
 # setups on the cpu runner, the CUDA setups on the gpu runner (tcgm-cicd-meson-gpu,
 # tcgm-cicd-cmake-gpu): CUDA 12.5 on RL9, CUDA 13.0 on RL10.
-# Windows (Win2025) has the CPU setup msvc_openblas only.
+# Windows (Win2025) has CPU setups only: MSVC with OpenBLAS, MKL 2023 and MKL 2025, and Intel 2025 with
+# MKL 2025. Not Intel 2023: the C++ headers of MSVC, which it uses on Windows, refuse it.
 #
 # TODO: back to @0 once tcgm-cicd has a release with Windows; until then it is on this branch.
 

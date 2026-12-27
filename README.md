@@ -188,6 +188,10 @@ cmake --build build
 ctest --test-dir build
 ```
 
+With MKL instead of OpenBLAS, use `-Dlapack=mkl` or `-DLAPACK_VENDOR=mkl`. MKL and Intel's OpenMP
+(`libiomp5md`) have to be on the same three paths, as they are after oneAPI's `setvars.bat`. For Intel's compiler,
+also set `CC=icx` and `CXX=icx`; the 2023 version is too old for the current Visual C++.
+
 ### Using LAHVA as a Subproject
 
 To use LAHVA as a dependency in another Meson project:
