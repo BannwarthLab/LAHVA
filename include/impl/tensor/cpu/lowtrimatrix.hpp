@@ -72,7 +72,7 @@ namespace lahva
             /// @brief Validate matrix dimensions
             /// @param[in] shape dimension to validate
             /// @throws std::out_of_range if dimension exceeds maximum size
-            static void check_size_(long unsigned int shape);
+            static void check_size_(size_t shape);
 
         public:
             /// @brief Allocate lower triangular matrix without initialization
@@ -172,7 +172,7 @@ namespace lahva
 
         /// @brief Implementation: Validate matrix dimensions against SIZE_MAX
         template <typename T, class Allocator>
-        void LowTriMatrix<T, Allocator>::check_size_(long unsigned int n)
+        void LowTriMatrix<T, Allocator>::check_size_(size_t n)
         {
             if (n > SIZE_MAX || n > std::sqrt(SIZE_MAX))
             {
@@ -222,7 +222,7 @@ namespace lahva
         {
             check_size_(data.size());
 #pragma omp for
-            for (size_t i = 0; i < data_size_(n_); i++)
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(data_size_(n_)); i++)
             {
                 this->data_[i] = data[i];
             }
@@ -341,7 +341,7 @@ namespace lahva
         {
             size_t min_dim = n_;
 #pragma omp for
-            for (size_t i = 0; i < min_dim; i++)
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(min_dim); i++)
             {
                 this->data_[data_id_(i, i)] = diag[i];
             }

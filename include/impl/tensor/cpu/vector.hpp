@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <initializer_list>
 #include "impl/tensor/cpu/tensor.hpp"
 
 namespace lahva

@@ -4,6 +4,7 @@
 #include <limits>
 #include <complex>
 #include <cmath>
+#include <string_view>
 #include "tolerances.hpp"
 
 template <ToleranceType TType = ToleranceType::BLAS, typename T>

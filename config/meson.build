@@ -61,8 +61,21 @@ elif cc_id == 'pgi' or cc_id == 'nvidia_hpc'
   )
 endif
 
-stdcpp = c.find_library('stdc++')
-lib_deps += stdcpp
+# MSVC links its C++ library by itself
+is_msvc = cc.get_argument_syntax() == 'msvc'
+if not is_msvc
+  lib_deps += c.find_library('stdc++')
+endif
+
+# LAHVA exports nothing from a DLL, and without exports there is no import library to link with
+if is_msvc and get_option('default_library') != 'static'
+  error('With MSVC, LAHVA is a static library: set -Ddefault_library=static')
+endif
+
+if is_msvc
+  # Standard C++, as with the other compilers; the sources are UTF-8
+  add_project_arguments(['/permissive-', '/utf-8'], language: 'cpp')
+endif
 
 code = '''
   extern "C" {void dgetrf_(
@@ -158,7 +171,7 @@ elif lapack_vendor == 'openblas'
   if fs.exists('/usr/include/x86_64-linux-gnu/openblas')
     inc_dirs += include_directories('/usr/include/x86_64-linux-gnu/openblas')
   endif
-  if not cc.links(code, dependencies: openblas_dep, name: 'lapack_dsytrs', args: ['-lopenblas'] )
+  if not cc.links(code, dependencies: openblas_dep, name: 'lapack_dsytrs', args: is_msvc ? [] : ['-lopenblas'])
     lapack_dep = dependency('lapack', required: false)
     
     if not lapack_dep.found()

@@ -32,6 +32,14 @@ cmake_args = ["-DLAPACK_VENDOR=mkl", "-DGPU=OFF"]
 meson_args = ["-Dlapack=mkl", "-Dgpu=disabled"]
 cmake_args = ["-DLAPACK_VENDOR=mkl", "-DGPU=OFF"]
 
+# --- Windows runner: MSVC and OpenBLAS on Win2025 ---------------------------------------------
+
+# meson: only the static library works with MSVC (config/meson.build). b_vscrt: with buildtype debug,
+# Microsoft's debug runtime would be used, whose assertions open a dialog, and the job would wait for it.
+[setups.msvc_openblas]
+meson_args = ["-Dlapack=openblas", "-Dgpu=disabled", "-Ddefault_library=static", "-Db_vscrt=md"]
+cmake_args = ["-DLAPACK_VENDOR=openblas", "-DGPU=OFF"]
+
 # --- gpu runner, CUDA 12.5 on RL9: tcgm-cicd-meson-gpu and tcgm-cicd-cmake-gpu ---------------
 
 [setups.cuda12_gnu_openblas]

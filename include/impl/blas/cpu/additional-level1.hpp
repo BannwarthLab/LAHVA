@@ -169,8 +169,8 @@ namespace lahva
         template <typename T>
         void ApplyKernel(func_t1D<T> funcPtr, Tensor_<T> &mat)
         {
-#pragma omp parallel for collapse(1)
-            for (size_t i = 0; i < mat.size(); i++)
+#pragma omp parallel for
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(mat.size()); i++)
             {
                 mat.data()[i] = funcPtr(mat.data()[i]);
             }
@@ -192,8 +192,8 @@ namespace lahva
         template <typename T>
         void ApplyKernel(func_t0D<T> funcPtr, Tensor_<T> &mat)
         {
-#pragma omp parallel for collapse(1)
-            for (size_t i = 0; i < mat.size(); i++)
+#pragma omp parallel for
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(mat.size()); i++)
             {
                 mat.data()[i] = funcPtr();
             }

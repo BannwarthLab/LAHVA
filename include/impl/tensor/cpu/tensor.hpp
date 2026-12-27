@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <memory>
 #include "impl/tensor/allocators.hpp"
 #include "impl/tensor/print.hpp"
@@ -45,7 +46,7 @@ namespace lahva
                 T my_part = (T)0.0;
 
 #pragma omp for
-                for (long i = 0; i < this->size(); i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(this->size()); i++)
                 {
                     my_part += this->data()[i];
                 }
@@ -69,7 +70,7 @@ namespace lahva
                 T my_part = (T)0.0;
 
 #pragma omp for
-                for (long i = 0; i < static_cast<long>(this->size()); i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(this->size()); i++)
                 {
                     my_part += this->data()[i];
                 }

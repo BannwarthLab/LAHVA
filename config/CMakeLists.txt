@@ -25,7 +25,8 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "Intel")
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "PGI" OR CMAKE_CXX_COMPILER_ID MATCHES "NVIDIA")
   add_compile_options(-Mbackslash -Mallocatable=03)
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
-  list(APPEND COMPILER_FLAGS "/Za")
+  # Standard C++, as with the other compilers; the sources are UTF-8
+  list(APPEND COMPILER_FLAGS "/permissive-" "/utf-8")
 endif()
 
 # Dependencies
