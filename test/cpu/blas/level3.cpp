@@ -962,6 +962,21 @@ int test_product_block_shapes_mismatch() {
     return TEST_PASS;
 }
 
+template <typename T>
+int test_symm_right_non_square() {
+    Matrix<T> A(Shape(3, 3), (T)0);
+    for (int i = 0; i < 3; i++) A(i, i) = (T)(i + 1);
+    Matrix<T> B(Shape(2, 3), (T)1);
+    Matrix<T> C(Shape(2, 3), (T)0);
+
+    SymMatrixMatrixProduct(CblasRight, (T)1.0, A, B, (T)0.0, C);
+
+    for (int j = 0; j < 3; j++)
+        for (int i = 0; i < 2; i++)
+            if (!check((double)C(i, j), (double)(j + 1), check_msg(get_type_name<T>(), "B * A"))) return TEST_FAIL;
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -1082,6 +1097,9 @@ int main(){
             total_failures += test_blockdiag_times_blockdiag_output_without_blocks<float>(Ta, Tb);
         }
     }
+
+    total_failures += test_symm_right_non_square<double>();
+    total_failures += test_symm_right_non_square<float>();
 
     if (total_failures > 0) {
         std::cerr << "cpu/blas/level3 tests: " << total_failures << " failures" << std::endl;

@@ -69,13 +69,12 @@ namespace lahva{
     /// @return The inner product of tensors X and Y.
     double InnerVectorProduct(const CudaRuntime& cudart, const Tensor_<double>& X, const size_t strideX, const Tensor_<double>& Y, const size_t strideY)
     {
-        check_equal_size(X,Y);
         check_device_alloc( cudart, X);
         check_device_alloc( cudart, Y);
         
         double result;
         cudart.cublasSetStream_();
-        cublasStatus_t istat = cublasDdot(cudart.handle, X.size(), X.gpu_data(), strideX, Y.gpu_data(), strideY, &result);
+        cublasStatus_t istat = cublasDdot(cudart.handle, strided_count(X, strideX, Y, strideY), X.gpu_data(), strideX, Y.gpu_data(), strideY, &result);
         get_cublas_error(istat);
         return result;
     }
@@ -93,13 +92,12 @@ namespace lahva{
     /// @return The inner product of tensors X and Y.
     float InnerVectorProduct(const CudaRuntime& cudart, const Tensor_<float>& X, const size_t strideX, const Tensor_<float>& Y, const size_t strideY)
     {
-        check_equal_size(X,Y);
         check_device_alloc( cudart, X);
         check_device_alloc( cudart, Y);
 
         float result;
         cudart.cublasSetStream_();
-        cublasStatus_t istat = cublasSdot(cudart.handle, X.size(), X.gpu_data(), strideX, Y.gpu_data(), strideY, &result);
+        cublasStatus_t istat = cublasSdot(cudart.handle, strided_count(X, strideX, Y, strideY), X.gpu_data(), strideX, Y.gpu_data(), strideY, &result);
         get_cublas_error(istat);
         return result;
     }
@@ -153,11 +151,10 @@ namespace lahva{
     /// @param y Input/output double-precision GPU tensor, replaced with result.
     /// @param iy Memory stride for tensor y.
     void AddVectors(const CudaRuntime& cudart, const double a, const Tensor_<double>& x, size_t ix, Tensor_<double>& y, size_t iy) {
-        check_equal_size(x,y);
         check_device_alloc( cudart, x);
         check_device_alloc( cudart, y); 
         cudart.cublasSetStream_();
-        cublasStatus_t istat = cublasDaxpy(cudart.handle, x.size(), &a, x.gpu_data(), ix, y.gpu_data(), iy);
+        cublasStatus_t istat = cublasDaxpy(cudart.handle, strided_count(x, ix, y, iy), &a, x.gpu_data(), ix, y.gpu_data(), iy);
         get_cublas_error(istat);
     }
 
@@ -173,11 +170,10 @@ namespace lahva{
     /// @param y Input/output single-precision GPU tensor, replaced with result.
     /// @param iy Memory stride for tensor y.
     void AddVectors(const CudaRuntime& cudart, const float a, const Tensor_<float>& x, size_t ix, Tensor_<float>& y, size_t iy) {
-        check_equal_size(x,y);
         check_device_alloc( cudart, x);
         check_device_alloc( cudart, y); 
         cudart.cublasSetStream_();
-        cublasStatus_t istat = cublasSaxpy(cudart.handle, x.size(), &a, x.gpu_data(), ix, y.gpu_data(), iy);
+        cublasStatus_t istat = cublasSaxpy(cudart.handle, strided_count(x, ix, y, iy), &a, x.gpu_data(), ix, y.gpu_data(), iy);
         get_cublas_error(istat);
     }
 
@@ -224,11 +220,10 @@ namespace lahva{
     /// @param y Destination double-precision GPU tensor.
     /// @param iy Memory stride for tensor y.
     void CopyVectors(const CudaRuntime& cudart, const Tensor_<double>& x, size_t ix, Tensor_<double>& y, size_t iy) {
-        check_equal_size(x,y);
         check_device_alloc( cudart, x);
         check_device_alloc( cudart, y); 
         cudart.cublasSetStream_();
-        cublasStatus_t istat = cublasDcopy(cudart.handle, x.size(), x.gpu_data(), ix, y.gpu_data(), iy);
+        cublasStatus_t istat = cublasDcopy(cudart.handle, strided_count(x, ix, y, iy), x.gpu_data(), ix, y.gpu_data(), iy);
         get_cublas_error(istat);
     }
 
@@ -242,11 +237,10 @@ namespace lahva{
     /// @param y Destination single-precision GPU tensor.
     /// @param iy Memory stride for tensor y.
     void CopyVectors(const CudaRuntime& cudart, const Tensor_<float>& x, size_t ix, Tensor_<float>& y, size_t iy) {
-        check_equal_size(x,y);
         check_device_alloc( cudart, x);
         check_device_alloc( cudart, y); 
         cudart.cublasSetStream_();
-        cublasStatus_t istat = cublasScopy(cudart.handle, x.size(), x.gpu_data(), ix, y.gpu_data(), iy);
+        cublasStatus_t istat = cublasScopy(cudart.handle, strided_count(x, ix, y, iy), x.gpu_data(), ix, y.gpu_data(), iy);
         get_cublas_error(istat);
     }
 
@@ -293,12 +287,11 @@ namespace lahva{
     /// @param y Second double-precision GPU tensor.
     /// @param iy Memory stride for tensor y.
     void SwapVectors(const CudaRuntime& cudart, Tensor_<double>& x, size_t ix, Tensor_<double>& y, size_t iy) {
-        check_equal_size(x,y);
         check_device_alloc( cudart, x);
         check_device_alloc( cudart, y); 
         
         cudart.cublasSetStream_();
-        cublasStatus_t istat = cublasDswap(cudart.handle, x.size(), x.gpu_data(), ix, y.gpu_data(), iy);
+        cublasStatus_t istat = cublasDswap(cudart.handle, strided_count(x, ix, y, iy), x.gpu_data(), ix, y.gpu_data(), iy);
         get_cublas_error(istat);
     }
 
@@ -312,12 +305,11 @@ namespace lahva{
     /// @param y Second single-precision GPU tensor.
     /// @param iy Memory stride for tensor y.
     void SwapVectors(const CudaRuntime& cudart, Tensor_<float>& x, size_t ix, Tensor_<float>& y, size_t iy) {
-        check_equal_size(x,y);
         check_device_alloc( cudart, x);
         check_device_alloc( cudart, y); 
         
         cudart.cublasSetStream_();
-        cublasStatus_t istat = cublasSswap(cudart.handle, x.size(), x.gpu_data(), ix, y.gpu_data(), iy);
+        cublasStatus_t istat = cublasSswap(cudart.handle, strided_count(x, ix, y, iy), x.gpu_data(), ix, y.gpu_data(), iy);
         get_cublas_error(istat);
     } 
 
@@ -362,7 +354,7 @@ namespace lahva{
         check_device_alloc( cudart, x);
 
         cudart.cublasSetStream_();
-        cublasStatus_t istat = cublasDscal(cudart.handle, x.size(), &a, x.gpu_data(), ix);
+        cublasStatus_t istat = cublasDscal(cudart.handle, strided_count(x, ix), &a, x.gpu_data(), ix);
         get_cublas_error(istat);
     }
 
@@ -378,7 +370,7 @@ namespace lahva{
         check_device_alloc( cudart, x); 
         
         cudart.cublasSetStream_();
-        cublasStatus_t istat = cublasSscal(cudart.handle, x.size(), &a, x.gpu_data(), ix);
+        cublasStatus_t istat = cublasSscal(cudart.handle, strided_count(x, ix), &a, x.gpu_data(), ix);
         get_cublas_error(istat);
     }
     } // namespace gpu

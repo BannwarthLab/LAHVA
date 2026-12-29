@@ -53,9 +53,6 @@ namespace lahva
             /// @param[in] cudart CUDA runtime instance for GPU operations
             /// @param[in] gpualloc device (GPU) memory allocator
             Vector(size_type count, const CudaRuntime &cudart, const gpualloc_ptr &gpualloc = GPUAllocator());
-            template <typename V>
-            Vector(size_type count, const CudaRuntime &cudart, const GPUAllocator_<V> &gpualloc = GPUAllocator())
-                : Tensor<T, Allocator, GPUAllocator>{gpualloc} { std::cout << "Created here << std::endl"; };
 
             /// @brief Copy constructor for GPU vector
             /// @param[in] x source vector to copy

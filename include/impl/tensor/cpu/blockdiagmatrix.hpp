@@ -288,6 +288,16 @@ namespace lahva
                 return block_shapes;
             }
 
+        //! @brief Sum of the elements of all blocks
+        //! @return Sum of all block elements
+        T sum() const
+        {
+            T res = (T)0;
+            for (const auto &m : matrices)
+                res += m.sum();
+            return res;
+        }
+
         //! @brief Extract concatenated diagonals of all blocks
         //! @return Vector containing diagonal elements from all blocks in order
         Vector<T, Allocator> get_diagonal() const

@@ -56,7 +56,7 @@ namespace lahva
                 if constexpr (std::is_same<high, double>::value)
                 {
                     /// Allocate or resize FP64 buffer if needed
-                    if (mp_buffer_fp64_.size() < (shape.first * shape.second))
+                    if (mp_buffer_fp64_.shape() != shape)
                     {
                         mp_buffer_fp64_ = Matrix<double, CudaHostAllocator<double>, CudaDeviceAsyncAllocator<double>>(shape, cudart);
                     }
@@ -65,7 +65,7 @@ namespace lahva
                 else if constexpr (std::is_same<high, float>::value)
                 {
                     /// Allocate or resize FP32 buffer if needed
-                    if (mp_buffer_fp32_.size() < (shape.first * shape.second))
+                    if (mp_buffer_fp32_.shape() != shape)
                     {
                         mp_buffer_fp32_ = Matrix<float, CudaHostAllocator<float>, CudaDeviceAsyncAllocator<float>>(shape, cudart);
                     }

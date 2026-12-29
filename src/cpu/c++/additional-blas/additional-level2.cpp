@@ -33,7 +33,7 @@ namespace lahva
             CBLAS_TRANSPOSE transa = get_trans(Ta);
             CBLAS_TRANSPOSE transb = get_trans(Tb);
 
-            int m, n;
+            size_t m, n;
             std::tie(m, n) = check_same_shape_mm(a, b, c, transa, transb);
 
             [[maybe_unused]] BLAS_INT lda = get_leading(m, n, transa);
@@ -43,7 +43,6 @@ namespace lahva
             mkl_domatadd(major_char, *Ta, *Tb, m, n, alpha, a.data(), lda, beta, b.data(), ldb, c.data(), ldc);
 
 #elif defined(OPENBLAS_VERSION)
-            std::cout << "OPENBLAS_VERSION" << std::endl;
             // copy B into C, potetially transpose
             cblas_domatcopy(major, transb, b.shape().first, b.shape().second, beta, b.data(), ldb, c.data(), ldc);
             // copy A inplace, if transpose
@@ -64,9 +63,9 @@ namespace lahva
             if (transa == CblasNoTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(i, j) + beta * b(i, j);
                     }
@@ -75,9 +74,9 @@ namespace lahva
             else if (transa == CblasNoTrans && transb == CblasTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(i, j) + beta * b(j, i);
                     }
@@ -86,9 +85,9 @@ namespace lahva
             else if (transa == CblasTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(j, i) + beta * b(i, j);
                     }
@@ -97,9 +96,9 @@ namespace lahva
             else
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(j, i) + beta * b(j, i);
                     }
@@ -128,7 +127,7 @@ namespace lahva
             CBLAS_TRANSPOSE transa = get_trans(Ta);
             CBLAS_TRANSPOSE transb = get_trans(Tb);
 
-            int m, n;
+            size_t m, n;
             std::tie(m, n) = check_same_shape_mm(a, b, c, transa, transb);
 
             [[maybe_unused]] BLAS_INT lda = get_leading(m, n, transa);
@@ -157,9 +156,9 @@ namespace lahva
             if (transa == CblasNoTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(i, j) + beta * b(i, j);
                     }
@@ -168,9 +167,9 @@ namespace lahva
             else if (transa == CblasNoTrans && transb == CblasTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(i, j) + beta * b(j, i);
                     }
@@ -179,9 +178,9 @@ namespace lahva
             else if (transa == CblasTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(j, i) + beta * b(i, j);
                     }
@@ -190,9 +189,9 @@ namespace lahva
             else
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(j, i) + beta * b(j, i);
                     }
@@ -220,7 +219,7 @@ namespace lahva
             CBLAS_TRANSPOSE transa = get_trans(Ta);
             CBLAS_TRANSPOSE transb = get_trans(Tb);
 
-            int m, n;
+            size_t m, n;
             std::tie(m, n) = check_same_shape_mm(a, b, c, transa, transb);
 
             [[maybe_unused]] BLAS_INT lda = get_leading(m, n, transa);
@@ -249,9 +248,9 @@ namespace lahva
             if (transa == CblasNoTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(i, j) + beta * b(i, j);
                     }
@@ -260,9 +259,9 @@ namespace lahva
             else if (transa == CblasNoTrans && transb == CblasTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(i, j) + beta * b(j, i);
                     }
@@ -271,9 +270,9 @@ namespace lahva
             else if (transa == CblasTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(j, i) + beta * b(i, j);
                     }
@@ -282,9 +281,9 @@ namespace lahva
             else
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(j, i) + beta * b(j, i);
                     }
@@ -313,7 +312,7 @@ namespace lahva
             CBLAS_TRANSPOSE transa = get_trans(Ta);
             CBLAS_TRANSPOSE transb = get_trans(Tb);
 
-            int m, n;
+            size_t m, n;
             std::tie(m, n) = check_same_shape_mm(a, b, c, transa, transb);
 
             [[maybe_unused]] BLAS_INT lda = get_leading(m, n, transa);
@@ -342,9 +341,9 @@ namespace lahva
             if (transa == CblasNoTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(i, j) + beta * b(i, j);
                     }
@@ -353,9 +352,9 @@ namespace lahva
             else if (transa == CblasNoTrans && transb == CblasTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(i, j) + beta * b(j, i);
                     }
@@ -364,9 +363,9 @@ namespace lahva
             else if (transa == CblasTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(j, i) + beta * b(i, j);
                     }
@@ -375,9 +374,9 @@ namespace lahva
             else
             {
 #pragma omp parallel for collapse(2)
-                for (int i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
-                    for (int j = 0; j < n; j++)
+                    for (size_t j = 0; j < n; j++)
                     {
                         c(i, j) = alpha * a(j, i) + beta * b(j, i);
                     }

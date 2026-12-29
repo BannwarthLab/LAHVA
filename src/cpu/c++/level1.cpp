@@ -44,8 +44,7 @@ namespace lahva
         template<typename T>
         T InnerVectorProduct(const Tensor_<T> &X, const size_t strideX, const Tensor_<T> &Y, const size_t strideY)
         {
-            check_equal_size(X, Y);
-            return InnerVectorProduct(X.size(), X.data(), strideX, Y.data(), strideY);
+            return InnerVectorProduct(strided_count(X, strideX, Y, strideY), X.data(), strideX, Y.data(), strideY);
         };
 
         /// @brief Computes the addition of a scaled tensor to another tensor with specified strides.
@@ -61,8 +60,7 @@ namespace lahva
         template<typename T>
         void AddVectors(const T a, const Tensor_<T> &x, const size_t ix, Tensor_<T> &y, const size_t iy)
         {
-            check_equal_size(x, y);
-            AddVectors(x.size(), a, x.data(), ix, y.data(), iy);
+            AddVectors(strided_count(x, ix, y, iy), a, x.data(), ix, y.data(), iy);
         };
 
         /// @brief Computes the addition of a scaled tensor to another tensor (mixed precision version).
@@ -87,7 +85,7 @@ namespace lahva
             else
             {
             #pragma omp parallel for shared(x, y)
-            for (int i = 0; i < static_cast<int>(x.size()); i++)
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(x.size()); i++)
             {
                 y.data()[i] = static_cast<U>(a * x.data()[i] + y.data()[i]);
             }
@@ -130,7 +128,7 @@ namespace lahva
             {
                 check_equal_size(x, y);
             #pragma omp parallel for shared(x, y)
-            for (int i = 0; i < static_cast<int>(x.size()); i++)
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(x.size()); i++)
             {
                 y.data()[i] = static_cast<U>(x.data()[i]);
             }
@@ -149,8 +147,7 @@ namespace lahva
         template<typename T>
         void CopyVectors(const Tensor_<T> &x, size_t ix, Tensor_<T> &y, size_t iy)
         {
-            check_equal_size(x, y);
-            CopyVectors(x.size(), x.data(), ix, y.data(), iy);
+            CopyVectors(strided_count(x, ix, y, iy), x.data(), ix, y.data(), iy);
         }
 
         // Swap routines////////////////////////////////////////////////////////////////////
@@ -181,8 +178,7 @@ namespace lahva
         template<typename T>
         void SwapVectors(Tensor_<T> &x, size_t ix, Tensor_<T> &y, size_t iy)
         {
-            check_equal_size(x, y);
-            SwapVectors(x.size(), x.data(), ix, y.data(), iy);
+            SwapVectors(strided_count(x, ix, y, iy), x.data(), ix, y.data(), iy);
         }
 
         // Scale routines////////////////////////////////////////////////////////////////////
@@ -210,7 +206,7 @@ namespace lahva
         template<typename T>
         void ScaleVector(const T a, Tensor_<T> &x, size_t ix)
         {
-            ScaleVector(x.size(), a, x.data(), ix);
+            ScaleVector(strided_count(x, ix), a, x.data(), ix);
         };
 
         // Extrema in Vector routines////////////////////////////////////////////////////////
@@ -239,7 +235,7 @@ namespace lahva
         template<typename T>
         int IndexMaxFromVector(const Tensor_<T> &x, const size_t ix)
         {
-            return IndexMaxFromVector(x.size(), x.data(), ix);
+            return IndexMaxFromVector(strided_count(x, ix), x.data(), ix);
         }
 
         //// Explicit template instantiations

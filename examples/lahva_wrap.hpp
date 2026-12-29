@@ -70,7 +70,9 @@ namespace BLASwrap
         template <typename T>
         using LowTriMatrix = typename cpu::LowTriMatrix<T, CPUAll<T>>;
         template <typename T>
-        using BlockDiagMatrix = typename cpu::BlockMatrix<T, CPUAll<T>>;
+        using BlockMatrix = typename cpu::BlockMatrix<T, CPUAll<T>>;
+        template <typename T>
+        using BlockDiagMatrix = typename cpu::BlockDiagMatrix<T, CPUAll<T>>;
         template <typename T>
         using MixedPrecisionMatrix = typename cpu::Matrix<T, CPUAll<T>>;
 

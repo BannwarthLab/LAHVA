@@ -262,6 +262,33 @@ int test_inner_v_prod_cpp(){
     return TEST_PASS;
 };
 
+// x has 6 elements with stride 2 and y has 3 elements with stride 1, so 3 elements take part
+template <typename T>
+int test_strides_stay_inside_tensor() {
+    Vector<T> x({1, 2, 3, 4, 5, 6});
+    Vector<T> y({10, 20, 30});
+
+    if (!check((double)InnerVectorProduct(x, (size_t)2, y, (size_t)1), 220.0, check_msg(get_type_name<T>(), "dot"))) return TEST_FAIL;
+    AddVectors((T)1, x, (size_t)2, y, (size_t)1);
+    ScaleVector((T)2, x, (size_t)2);
+
+    const double y_expected[] = {11, 23, 35}, x_expected[] = {2, 2, 6, 4, 10, 6};
+    for (int i = 0; i < 3; i++)
+        if (!check((double)y[i], y_expected[i], check_msg(get_type_name<T>(), "axpy"))) return TEST_FAIL;
+    for (int i = 0; i < 6; i++)
+        if (!check((double)x[i], x_expected[i], check_msg(get_type_name<T>(), "scal"))) return TEST_FAIL;
+
+    // The strides visit 3 and 6 elements
+    Vector<T> z(6, (T)0);
+    try {
+        CopyVectors(x, (size_t)2, z, (size_t)1);
+    } catch (const std::invalid_argument &) {
+        return TEST_PASS;
+    }
+    std::cerr << check_msg(get_type_name<T>(), "Different element counts did not throw") << std::endl;
+    return TEST_FAIL;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -296,6 +323,9 @@ int main(){
     total_failures += test_scale_v_cpp<float>();
     total_failures += test_inner_v_prod_cpp<double>();
     total_failures += test_inner_v_prod_cpp<float>();
+
+    total_failures += test_strides_stay_inside_tensor<double>();
+    total_failures += test_strides_stay_inside_tensor<float>();
 
     if (total_failures > 0) {
         std::cerr << "cpu/blas/level1 tests: " << total_failures << " failures" << std::endl;

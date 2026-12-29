@@ -136,6 +136,32 @@ int test_HadamardProduct(const CudaRuntime& cudart)
     return 0;
 };
 
+// One block, several blocks, and more partial results than one block has threads
+template <typename T>
+int test_reductions(const CudaRuntime& cudart)
+{
+    for (size_t n : {10, 1000, 300001})
+    {
+        Vector<T> v(n, (T)1);
+        v[0] = (T)-7;
+        v[n - 1] = (T)9;
+        const std::string size = "n = " + std::to_string(n);
+        if (!check((double)Sum(cudart, v), (double)n, check_msg(get_type_name<T>(), "Sum " + size))) return TEST_FAIL;
+        if (!check((double)MaxElement(cudart, v), 9.0, check_msg(get_type_name<T>(), "MaxElement " + size))) return TEST_FAIL;
+        if (!check((double)MinElement(cudart, v), -7.0, check_msg(get_type_name<T>(), "MinElement " + size))) return TEST_FAIL;
+    }
+    return TEST_PASS;
+}
+
+// 4097 * 4097 is not exact in single precision
+int test_grid_size_covers_all_elements(const CudaRuntime& cudart)
+{
+    const size_t n = 4097 * 4097;
+    if (!check((int)(cudart.gridSize(n, 1) * cudart.blockSize() >= n), 1, check_msg("size_t", "exp 1"))) return TEST_FAIL;
+    if (!check((int)(cudart.gridSize(4097, 2) * cudart.blockSize() >= n), 1, check_msg("size_t", "exp 2"))) return TEST_FAIL;
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -155,6 +181,10 @@ int main(){
     // Hadamard product tests
     total_failures += test_HadamardProduct<double>(cudart);
     total_failures += test_HadamardProduct<float>(cudart);
+
+    total_failures += test_reductions<double>(cudart);
+    total_failures += test_reductions<float>(cudart);
+    total_failures += test_grid_size_covers_all_elements(cudart);
 
     if (total_failures > 0) {
         std::cerr << "gpu/blas/additional-level1 tests: " << total_failures << " failures" << std::endl;

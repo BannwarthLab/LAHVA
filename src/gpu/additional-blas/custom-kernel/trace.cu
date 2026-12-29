@@ -24,7 +24,7 @@ namespace lahva
         {
             // get the global id and thread id (in vector)
             unsigned long long tid = threadIdx.x;
-            unsigned long long id = blockIdx.x * blockDim.x + threadIdx.x;
+            unsigned long long id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             
             // Each block gets its own copy in shared memory
             __shared__ double temp[THREADS_PER_BLOCK];
@@ -32,7 +32,7 @@ namespace lahva
             while (id < ndim)
             {
                 tmp += vecin[id * ndim + id];
-                id += blockDim.x * gridDim.x;
+                id += (size_t)blockDim.x * gridDim.x;
             }
             temp[tid] = tmp;
             __syncthreads();
@@ -67,13 +67,13 @@ namespace lahva
         __global__ static void MatrixTrace(const float *vecin, const unsigned long long ndim, float *trace)
         {
             unsigned long long tid = threadIdx.x;
-            unsigned long long id = blockIdx.x * blockDim.x + threadIdx.x;
+            unsigned long long id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             __shared__ float temp[THREADS_PER_BLOCK];
             float tmp = 0.0;
             while (id < ndim)
             {
                 tmp += vecin[id * ndim + id];
-                id += blockDim.x * gridDim.x;
+                id += (size_t)blockDim.x * gridDim.x;
             }
             temp[tid] = tmp;
             __syncthreads();
@@ -104,7 +104,7 @@ namespace lahva
         {
             // get the global id and thread id (in vector)
             unsigned long long tid = threadIdx.x;
-            unsigned long long id = blockIdx.x * blockDim.x + threadIdx.x;
+            unsigned long long id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             
             // Each block gets its own copy in shared memory
             __shared__ float temp[THREADS_PER_BLOCK];
@@ -112,7 +112,7 @@ namespace lahva
             while (id < ndim)
             {
                 tmp += diag[id];
-                id += blockDim.x * gridDim.x;
+                id += (size_t)blockDim.x * gridDim.x;
             }
             temp[tid] = tmp;
             __syncthreads();
@@ -146,13 +146,13 @@ namespace lahva
         __global__ static void MatrixTraceFromDiagonal(const double *diag, const unsigned long long ndim, double *trace)
         {
             unsigned long long tid = threadIdx.x;
-            unsigned long long id = blockIdx.x * blockDim.x + threadIdx.x;
+            unsigned long long id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             __shared__ double temp[THREADS_PER_BLOCK];
             double tmp = 0.0;
             while (id < ndim)
             {
                 tmp += diag[id];
-                id += blockDim.x * gridDim.x;
+                id += (size_t)blockDim.x * gridDim.x;
             }
             temp[tid] = tmp;
             __syncthreads();
@@ -181,8 +181,8 @@ namespace lahva
         /// @param matrix Input/output single-precision matrix in column-major order.
         __global__ static void SymmetrizeMatrix(unsigned long long ndim, float *matrix)
         {
-            unsigned long long id = blockIdx.y * blockDim.y + threadIdx.y;
-            unsigned long long jd = threadIdx.x + blockIdx.x * blockDim.x;
+            unsigned long long id = (size_t)blockIdx.y * blockDim.y + threadIdx.y;
+            unsigned long long jd = threadIdx.x + (size_t)blockIdx.x * blockDim.x;
 
             if (id < ndim && jd < ndim)
             {
@@ -205,8 +205,8 @@ namespace lahva
         /// @param matrix Input/output double-precision matrix in column-major order.
         __global__ static void SymmetrizeMatrix(unsigned long long ndim, double *matrix)
         {
-            unsigned long long id = blockIdx.y * blockDim.y + threadIdx.y;
-            unsigned long long jd = threadIdx.x + blockIdx.x * blockDim.x;
+            unsigned long long id = (size_t)blockIdx.y * blockDim.y + threadIdx.y;
+            unsigned long long jd = threadIdx.x + (size_t)blockIdx.x * blockDim.x;
             if (id < ndim && jd < ndim)
             {
                 double  avg = 0.5 * (matrix[id + jd * ndim] + matrix[jd + id * ndim]);
@@ -221,15 +221,16 @@ namespace lahva
         ///
         /// Copies diagonal elements to a separate vector: diag[i] = matrix[i,i].
         ///
-        /// @param ndim Matrix dimension.
+        /// @param ndim Number of diagonal elements.
+        /// @param stride Distance between diagonal elements in the matrix (number of rows + 1).
         /// @param matrix Input double-precision matrix
         /// @param diag Output diagonal vector.
-        __global__ static void dGetDiagonal(unsigned long long ndim, const double *matrix, double* diag)
+        __global__ static void dGetDiagonal(unsigned long long ndim, unsigned long long stride, const double *matrix, double* diag)
         {
-            unsigned long long id = threadIdx.x + blockIdx.x * blockDim.x;
+            unsigned long long id = threadIdx.x + (size_t)blockIdx.x * blockDim.x;
             if (id < ndim)
             {
-                diag[id] = matrix[id * ndim + id];
+                diag[id] = matrix[id * stride];
             }
         }
 
@@ -237,15 +238,16 @@ namespace lahva
         ///
         /// Copies diagonal elements to a separate vector: diag[i] = matrix[i,i].
         ///
-        /// @param ndim Matrix dimension.
+        /// @param ndim Number of diagonal elements.
+        /// @param stride Distance between diagonal elements in the matrix (number of rows + 1).
         /// @param matrix Input single-precision matrix
         /// @param diag Output diagonal vector.
-        __global__ static void sGetDiagonal(unsigned long long ndim, const float *matrix, float* diag)
+        __global__ static void sGetDiagonal(unsigned long long ndim, unsigned long long stride, const float *matrix, float* diag)
         {
-            unsigned long long id = threadIdx.x + blockIdx.x * blockDim.x;
+            unsigned long long id = threadIdx.x + (size_t)blockIdx.x * blockDim.x;
             if (id < ndim)
             {
-                diag[id] = matrix[id * ndim + id];
+                diag[id] = matrix[id * stride];
             }
         }
 
@@ -253,15 +255,16 @@ namespace lahva
         ///
         /// Sets diagonal elements from a vector: matrix[i,i] = diag[i].
         ///
-        /// @param ndim Matrix dimension.
+        /// @param ndim Number of diagonal elements.
+        /// @param stride Distance between diagonal elements in the matrix (number of rows + 1).
         /// @param diag Input diagonal vector.
         /// @param matrix Input/output double-precision matrix in
-        __global__ static void dSetDiagonal(unsigned long long ndim, const double* diag, double *matrix)
+        __global__ static void dSetDiagonal(unsigned long long ndim, unsigned long long stride, const double* diag, double *matrix)
         {
-            unsigned long long id = threadIdx.x + blockIdx.x * blockDim.x;
+            unsigned long long id = threadIdx.x + (size_t)blockIdx.x * blockDim.x;
             if (id < ndim)
             {
-                matrix[id * ndim + id] = diag[id];
+                matrix[id * stride] = diag[id];
             }
         }
 
@@ -269,15 +272,16 @@ namespace lahva
         ///
         /// Sets diagonal elements from a vector: matrix[i,i] = diag[i].
         ///
-        /// @param ndim Matrix dimension.
+        /// @param ndim Number of diagonal elements.
+        /// @param stride Distance between diagonal elements in the matrix (number of rows + 1).
         /// @param diag Input diagonal vector.
         /// @param matrix Input/output single-precision matrix.
-        __global__ static void sSetDiagonal(unsigned long long ndim, const float* diag, float *matrix)
+        __global__ static void sSetDiagonal(unsigned long long ndim, unsigned long long stride, const float* diag, float *matrix)
         {
-            unsigned long long id = threadIdx.x + blockIdx.x * blockDim.x;
+            unsigned long long id = threadIdx.x + (size_t)blockIdx.x * blockDim.x;
             if (id < ndim)
             {
-                matrix[id * ndim + id] = diag[id];
+                matrix[id * stride] = diag[id];
             }
         }
         
@@ -388,7 +392,7 @@ namespace lahva
             int gridS = cudart.gridSize(diag.size(), 1);
             check_device_alloc(cudart, diag);
             check_device_alloc(cudart, m);
-            dGetDiagonal<<<gridS, cudart.blockSize(), 0, cudart.getStream()>>>(diag.size(), m.gpu_data(), diag.gpu_data());
+            dGetDiagonal<<<gridS, cudart.blockSize(), 0, cudart.getStream()>>>(diag.size(), m.shape().first + 1, m.gpu_data(), diag.gpu_data());
         }
 
         /// @brief Host wrapper to extract diagonal from single-precision matrix.
@@ -404,7 +408,7 @@ namespace lahva
             int gridS = cudart.gridSize(diag.size(), 1);
             check_device_alloc(cudart, diag);
             check_device_alloc(cudart, m);
-            sGetDiagonal<<<gridS, cudart.blockSize(), 0, cudart.getStream()>>>(diag.size(), m.gpu_data(), diag.gpu_data());
+            sGetDiagonal<<<gridS, cudart.blockSize(), 0, cudart.getStream()>>>(diag.size(), m.shape().first + 1, m.gpu_data(), diag.gpu_data());
         }
 
         /// @brief Host wrapper to set diagonal of double-precision matrix.
@@ -420,7 +424,7 @@ namespace lahva
             int gridS = cudart.gridSize(diag.size(), 1);
             check_device_alloc(cudart, diag);
             check_device_alloc(cudart, m);
-            dSetDiagonal<<<gridS, cudart.blockSize(), 0, cudart.getStream()>>>(diag.size(), diag.gpu_data(), m.gpu_data());
+            dSetDiagonal<<<gridS, cudart.blockSize(), 0, cudart.getStream()>>>(diag.size(), m.shape().first + 1, diag.gpu_data(), m.gpu_data());
         }
 
         /// @brief Host wrapper to set diagonal of single-precision matrix.
@@ -436,7 +440,7 @@ namespace lahva
             int gridS = cudart.gridSize(diag.size(), 1);
             check_device_alloc(cudart, diag);
             check_device_alloc(cudart, m);
-            sSetDiagonal<<<gridS, cudart.blockSize(), 0, cudart.getStream()>>>(diag.size(), diag.gpu_data(), m.gpu_data());
+            sSetDiagonal<<<gridS, cudart.blockSize(), 0, cudart.getStream()>>>(diag.size(), m.shape().first + 1, diag.gpu_data(), m.gpu_data());
         }
 
     } // namespace gpu

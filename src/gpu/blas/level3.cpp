@@ -310,10 +310,10 @@ namespace lahva
                                     const double beta, Matrix_<double> &c)
         {
             int m, n, k;
-            std::tie(m, n, k) = check_size_mm(a, b, c);
+            std::tie(m, n, k) = (side == CUBLAS_SIDE_LEFT) ? check_size_mm(a, b, c) : check_size_mm(b, a, c);
 
-            size_t lda = get_leading(m, k);
-            size_t ldb = get_leading(k, n);
+            size_t lda = get_leading(k, k);
+            size_t ldb = get_leading(m, n);
             size_t ldc = get_leading(m, n);
 
             check_device_alloc(cudart, a);
@@ -340,10 +340,10 @@ namespace lahva
                                     const double alpha, const double beta, const cublasSideMode_t side)
         {
             int m, n, k;
-            std::tie(m, n, k) = check_size_mm(a, b, c);
+            std::tie(m, n, k) = (side == CUBLAS_SIDE_LEFT) ? check_size_mm(a, b, c) : check_size_mm(b, a, c);
 
-            size_t lda = get_leading(m, k);
-            size_t ldb = get_leading(k, n);
+            size_t lda = get_leading(k, k);
+            size_t ldb = get_leading(m, n);
             size_t ldc = get_leading(m, n);
 
             check_device_alloc(cudart, a);
@@ -371,10 +371,10 @@ namespace lahva
                                     const float beta, Matrix_<float> &c)
         {
             int m, n, k;
-            std::tie(m, n, k) = check_size_mm(a, b, c);
+            std::tie(m, n, k) = (side == CUBLAS_SIDE_LEFT) ? check_size_mm(a, b, c) : check_size_mm(b, a, c);
 
-            size_t lda = get_leading(m, k);
-            size_t ldb = get_leading(k, n);
+            size_t lda = get_leading(k, k);
+            size_t ldb = get_leading(m, n);
             size_t ldc = get_leading(m, n);
 
             check_device_alloc(cudart, a);
@@ -401,10 +401,10 @@ namespace lahva
                                     const float alpha, const float beta, const cublasSideMode_t side)
         {
             int m, n, k;
-            std::tie(m, n, k) = check_size_mm(a, b, c);
+            std::tie(m, n, k) = (side == CUBLAS_SIDE_LEFT) ? check_size_mm(a, b, c) : check_size_mm(b, a, c);
 
-            size_t lda = get_leading(m, k);
-            size_t ldb = get_leading(k, n);
+            size_t lda = get_leading(k, k);
+            size_t ldb = get_leading(m, n);
             size_t ldc = get_leading(m, n);
 
             check_device_alloc(cudart, a);
@@ -741,6 +741,7 @@ namespace lahva
             const auto &gpu_a = a.ensure_on_gpu(cudart);
             const auto &gpu_b = b.ensure_on_gpu(cudart);
             const auto &gpu_c = c.ensure_on_gpu(cudart);
+            c.mark_device_modified();
             const long long stride_a = gpu_a.padded_stride;
             const long long stride_b = gpu_b.padded_stride;
             const long long stride_c = gpu_c.padded_stride;

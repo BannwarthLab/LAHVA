@@ -387,6 +387,33 @@ int test_matrix_is_square() {
     return TEST_PASS;
 }
 
+template <typename T>
+int test_matrix_diagonal_non_square() {
+    for (Shape s : {Shape{2, 3}, Shape{3, 2}}) {
+        Matrix<T> m(s);
+        for (size_t j = 0; j < s.second; j++)
+            for (size_t i = 0; i < s.first; i++)
+                m(i, j) = (T)(10 * i + j);
+
+        Vector<T> diag = m.get_diagonal();
+        if (!check((int)diag.size(), 2, check_msg(get_type_name<T>(), "size"))) return TEST_FAIL;
+        if (!check((double)diag[1], 11.0, check_msg(get_type_name<T>(), "get"))) return TEST_FAIL;
+
+        diag[1] = (T)-5;
+        m.set_diagonal(diag);
+        if (!check((double)m(1, 1), -5.0, check_msg(get_type_name<T>(), "set"))) return TEST_FAIL;
+        if (!check((double)m(0, 1), 1.0, check_msg(get_type_name<T>(), "off-diagonal"))) return TEST_FAIL;
+    }
+    return TEST_PASS;
+}
+
+// rows * cols does not fit in 32 bits.
+int test_shape_product_is_64_bit() {
+    Shape s(70000, 70000);
+    if (!check((double)(s.first * s.second), 4.9e9, check_msg("Shape", "product"))) return TEST_FAIL;
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -453,6 +480,10 @@ int main() {
     // Types (specific type tests - not templated)
     total_failures += test_matrix_float_type();
     total_failures += test_matrix_int_type();
+
+    total_failures += test_matrix_diagonal_non_square<double>();
+    total_failures += test_matrix_diagonal_non_square<float>();
+    total_failures += test_shape_product_is_64_bit();
 
     if (total_failures > 0) {
         std::cerr << "cpu/tensor/matrix tests: " << total_failures << " failures" << std::endl;

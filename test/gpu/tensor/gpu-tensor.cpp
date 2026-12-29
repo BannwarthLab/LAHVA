@@ -361,6 +361,46 @@ int test_gputensor_lowtrimatrix_gpu_data(CudaRuntime& cudart) {
     return TEST_PASS;
 }
 
+// The host values are changed after the copy to the device, so the device values must survive the move
+template <typename TensorType>
+int test_gputensor_move_keeps_device_data(CudaRuntime& cudart) {
+    TensorType a(3, 2.5);
+    a.copy2device(cudart);
+    cudart.synchronize();
+    a.data()[0] = 0.0;
+
+    TensorType b = std::move(a);
+    if (!check((int)b.alloc_on_device(), 1, check_msg("double", "on device"))) return TEST_FAIL;
+    b.copy2host(cudart);
+    cudart.synchronize();
+    if (!check(b.data()[0], 2.5, check_msg("double", "device value"))) return TEST_FAIL;
+    return TEST_PASS;
+}
+
+int test_gputensor_assignment_replaces_device_buffer(CudaRuntime& cudart) {
+    Vector<double> target(2, 1.0);
+    target.copy2device(cudart);
+
+    // A larger source that is only on the host
+    Vector<double> large(1000, 3.0);
+    target = large;
+    target.copy2device(cudart);
+    cudart.synchronize();
+    std::fill(target.data(), target.data() + target.size(), 0.0);
+    target.copy2host(cudart);
+    cudart.synchronize();
+    if (!check(target.data()[999], 3.0, check_msg("double", "host source"))) return TEST_FAIL;
+
+    // Repeated assignment from a source on the device
+    large.copy2device(cudart);
+    for (int i = 0; i < 3; i++) target = large;
+    std::fill(target.data(), target.data() + target.size(), 0.0);
+    target.copy2host(cudart);
+    cudart.synchronize();
+    if (!check(target.data()[999], 3.0, check_msg("double", "device source"))) return TEST_FAIL;
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -416,6 +456,11 @@ int main() {
     total_failures += test_gputensor_vector_gpu_data(cudart);
     total_failures += test_gputensor_vector_const_gpu_data(cudart);
     total_failures += test_gputensor_lowtrimatrix_gpu_data(cudart);
+
+    total_failures += test_gputensor_move_keeps_device_data<Vector<double>>(cudart);
+    total_failures += test_gputensor_move_keeps_device_data<Matrix<double>>(cudart);
+    total_failures += test_gputensor_move_keeps_device_data<LowTriMatrix<double>>(cudart);
+    total_failures += test_gputensor_assignment_replaces_device_buffer(cudart);
 
     if (total_failures > 0) {
         std::cerr << "gpu/tensor/gpu-tensor tests: " << total_failures << " failures" << std::endl;

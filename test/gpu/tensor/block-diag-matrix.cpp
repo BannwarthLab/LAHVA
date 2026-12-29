@@ -825,6 +825,13 @@ int test_blockdiag_sparse_cache_structural_mutators() {
     return TEST_PASS;
 }
 
+template <typename T>
+int test_blockdiag_sum() {
+    const BlockDiagMatrix<T> m(std::vector<Shape>{Shape{2, 2}, Shape{3, 1}}, (T)2);
+    if (!check((double)m.sum(), 14.0, check_msg(get_type_name<T>(), "sum"))) return TEST_FAIL;
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -931,6 +938,9 @@ int main() {
     total_failures += test_blockdiag_sparse_cache_value_mutators<float>();
     total_failures += test_blockdiag_sparse_cache_structural_mutators<double>();
     total_failures += test_blockdiag_sparse_cache_structural_mutators<float>();
+
+    total_failures += test_blockdiag_sum<double>();
+    total_failures += test_blockdiag_sum<float>();
 
     if (total_failures > 0) {
         std::cerr << "gpu/tensor/blockdiagmatrix tests: " << total_failures << " failures" << std::endl;

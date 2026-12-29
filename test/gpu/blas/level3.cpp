@@ -2413,6 +2413,47 @@ int test_gpu_blockdiag_times_blockdiag_output_without_blocks(CudaRuntime& cudart
     return TEST_PASS;
 }
 
+template <typename T>
+int test_symm_right_non_square(CudaRuntime& cudart) {
+    Matrix<T> A(Shape(3, 3), (T)0);
+    for (int i = 0; i < 3; i++) A(i, i) = (T)(i + 1);
+    Matrix<T> B(Shape(2, 3), (T)1);
+    Matrix<T> C(Shape(2, 3), (T)0);
+
+    SymMatrixMatrixProduct(cudart, CUBLAS_SIDE_RIGHT, (T)1.0, A, B, (T)0.0, C);
+    cudart.synchronize();
+    C.copy2host(cudart);
+
+    for (int j = 0; j < 3; j++)
+        for (int i = 0; i < 2; i++)
+            if (!check((double)C(i, j), (double)(j + 1), check_msg(get_type_name<T>(), "B * A"))) return TEST_FAIL;
+    return TEST_PASS;
+}
+
+// AB is only on the device when it is multiplied with a dense matrix. The sparse data of AB is already cached.
+template <typename T>
+int test_gpu_blockdiag_product_times_dense(CudaRuntime& cudart) {
+    const std::vector<Shape> shapes{Shape{2, 2}, Shape{3, 3}};
+    const BlockDiagMatrix<T> A = make_blockdiag<T>(shapes);
+    const BlockDiagMatrix<T> B = make_blockdiag<T>(shapes);
+    BlockDiagMatrix<T> AB(shapes, static_cast<T>(0));
+    Matrix<T, CudaHostAllocator<T>> M(Shape{5, 5}, (T)0);
+    for (int i = 0; i < 5; i++) M(i, i) = (T)1;
+    Matrix<T, CudaHostAllocator<T>> C(Shape{5, 5}, (T)0);
+
+    MatrixMatrixProduct(cudart, "N", "N", (T)1, AB, M, (T)0, C);
+    MatrixMatrixProduct(cudart, "N", "N", (T)1, A, B, (T)0, AB);
+    MatrixMatrixProduct(cudart, "N", "N", (T)1, AB, M, (T)0, C);
+    cudart.synchronize();
+    C.copy2host(cudart);
+    cudart.synchronize();
+
+    Matrix<T, CudaHostAllocator<T>> expected(Shape{5, 5}, (T)0);
+    reference_gemm("N", "N", (T)1, blockdiag_to_dense(A), blockdiag_to_dense(B), (T)0, expected);
+    if (!check(C.data(), expected.data(), 25, check_msg(get_type_name<T>(), "(A * B) * I"))) return TEST_FAIL;
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -2610,6 +2651,11 @@ int main(){
             total_failures += test_gpu_blockdiag_times_blockdiag_output_without_blocks<float, AsyncBlockDiagMatrix<float>>(cudart, Ta, Tb);
         }
     }
+
+    total_failures += test_symm_right_non_square<double>(cudart);
+    total_failures += test_symm_right_non_square<float>(cudart);
+    total_failures += test_gpu_blockdiag_product_times_dense<double>(cudart);
+    total_failures += test_gpu_blockdiag_product_times_dense<float>(cudart);
 
     if (total_failures > 0) {
         std::cerr << "gpu/blas/level3 tests: " << total_failures << " failures" << std::endl;

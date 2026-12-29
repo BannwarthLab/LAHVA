@@ -34,7 +34,7 @@ namespace lahva
                                                                                   const float *matrixIn, float *matrixOut)
         {
             unsigned long long id = blockIdx.y;
-            unsigned long long jd = threadIdx.x + blockIdx.x * blockDim.x;
+            unsigned long long jd = threadIdx.x + (size_t)blockIdx.x * blockDim.x;
 
             if (id < ndim && jd < ndim)
             {
@@ -55,7 +55,7 @@ namespace lahva
         template <typename inprec, typename outprec>
         __global__ void CastMatrix(const unsigned long long ntot, const inprec *MatIn, outprec *MatOut)
         {
-            unsigned long long id = blockIdx.x * blockDim.x + threadIdx.x;
+            unsigned long long id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             if (id < ntot)
                 MatOut[id] = (outprec)(MatIn[id]);
             __syncthreads();
@@ -73,7 +73,7 @@ namespace lahva
         template <typename inprec, typename outprec>
         __global__ void IncrVectors(const unsigned long long ntot, const inprec *MatIn, outprec *MatOut)
         {
-            unsigned long long id = blockIdx.x * blockDim.x + threadIdx.x;
+            unsigned long long id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             if (id < ntot)
                 MatOut[id] += (outprec)(MatIn[id]);
             __syncthreads();
@@ -93,8 +93,8 @@ namespace lahva
         template <typename inprec, typename outprec>
         __global__ void AxpyVectors(const unsigned long long ntot, const inprec alpha, const inprec *__restrict__ MatIn, outprec *MatOut)
         {
-            const size_t id = blockIdx.x * blockDim.x + threadIdx.x;
-            const size_t stride = blockDim.x * gridDim.x;
+            const size_t id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
+            const size_t stride = (size_t)blockDim.x * gridDim.x;
 #pragma unroll
             for (size_t i = id; i < ntot; i += stride)
             {
@@ -135,7 +135,7 @@ namespace lahva
         template <>
         __global__ void IncrVectors(const unsigned long long ntot, const float *MatIn, double *MatOut)
         {
-            unsigned long long id = blockIdx.x * blockDim.x + threadIdx.x;
+            unsigned long long id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             if (id < ntot)
                 MatOut[id] += truncateSignificantDigits(MatIn[id], 8);
             __syncthreads();
@@ -173,44 +173,6 @@ namespace lahva
                     scaled = scalbn(split, tauneg);
                 SplitOut[i] = scaled;
                 MatIn[i] = inp - split;
-            }
-        }
-
-        /// @brief GPU kernel for matrix decomposition into split components (2D tiling).
-        ///
-        /// Decomposes matrix elements into high-precision mantissa and lower-precision components
-        /// using 2D block tiling for better memory access patterns and locality.
-        ///
-        /// @tparam inprec Input/residual precision type.
-        /// @tparam outprec Output split component precision type.
-        /// @tparam TILE_SIZE 2D tile size
-        /// @param nrows Number of rows in the matrix.
-        /// @param ncols Number of columns in the matrix.
-        /// @param MatIn Input/output matrix (contains residuals after decomposition).
-        /// @param SplitOut Output split components in lower precision.
-        /// @param tau Exponent for scaling split components.
-        /// @param sigma Rounding constant for precision control.
-        template <typename inprec, typename outprec, size_t TILE_SIZE>
-        __global__ void DecomposeMatrixKernel2D(const unsigned long long nrows, const unsigned long long ncols,
-                                                inprec *__restrict__ MatIn, outprec *__restrict__ SplitOut,
-                                                const int tau, const inprec sigma)
-        {
-            unsigned long long row = blockIdx.y * TILE_SIZE + threadIdx.y;
-            unsigned long long col = blockIdx.x * TILE_SIZE + threadIdx.x;
-            unsigned long long idx = row * ncols + col;
-            const int tauneg = -tau;
-
-            if (row < nrows && col < ncols)
-            {
-                const inprec inp = MatIn[idx];
-                const inprec split = ((inp + sigma) - sigma);
-                outprec scaled;
-                if constexpr (std::is_same<inprec, float>::value)
-                    scaled = scalbnf(split, tauneg);
-                else
-                    scaled = scalbn(split, tauneg);
-                SplitOut[idx] = scaled;
-                MatIn[idx] = inp - split;
             }
         }
 

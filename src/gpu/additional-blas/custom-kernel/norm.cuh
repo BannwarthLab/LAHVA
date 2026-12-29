@@ -29,7 +29,7 @@ namespace lahva
         {
             __shared__ T tmp_[blockSize];
             unsigned long long tid = threadIdx.x;
-            unsigned long long id = blockIdx.x * blockDim.x + tid;
+            unsigned long long id = (size_t)blockIdx.x * blockDim.x + tid;
 
             T tmp = 0.0;
             if (id < size)
@@ -69,7 +69,7 @@ namespace lahva
         __global__ void Frobenius_2(const unsigned long long size, const T* A, const T* B, T* result)
         {
             __shared__ T sharedData[blockSize];
-            int idx = blockIdx.x * blockDim.x + threadIdx.x;
+            size_t idx = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
 
             T sum = 0.0;
             if (idx < size)

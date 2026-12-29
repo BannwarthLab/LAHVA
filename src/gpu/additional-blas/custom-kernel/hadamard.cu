@@ -21,7 +21,7 @@ namespace lahva
         __global__ static void dElementwiseScale(double *vecinout, const double *vecin, size_t ndim2)
         {
             // get the global id (in vector)
-            size_t id = blockIdx.x * blockDim.x + threadIdx.x;
+            size_t id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             if (id < ndim2)
                 vecinout[id] *= vecin[id];
         }
@@ -36,7 +36,7 @@ namespace lahva
         __global__ static void sElementwiseScale(float *vecinout, const float *vecin, size_t ndim2)
         {
             // get the global id (in vector)
-            size_t id = blockIdx.x * blockDim.x + threadIdx.x;
+            size_t id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             if (id < ndim2)
                 vecinout[id] *= vecin[id];
         }
@@ -52,7 +52,7 @@ namespace lahva
         __global__ static void dElementwiseScale(double *vecout, const double *vecin1, const double *vecin2, size_t ndim2)
         {
             // get the global id (in vector)
-            size_t id = blockIdx.x * blockDim.x + threadIdx.x;
+            size_t id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             if (id < ndim2)
                 vecout[id] = vecin1[id] * vecin2[id];
         }
@@ -68,7 +68,7 @@ namespace lahva
         __global__ static void sElementwiseScale(float *vecout, const float *vecin1, const float *vecin2, size_t ndim2)
         {
             // get the global id (in vector)
-            size_t id = blockIdx.x * blockDim.x + threadIdx.x;
+            size_t id = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             if (id < ndim2)
                 vecout[id] = vecin1[id] * vecin2[id];
         }

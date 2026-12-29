@@ -247,7 +247,13 @@ namespace lahva{
         /// @param base Base dimension of tensor (e.g., matrix dimension).
         /// @param exp Exponent for tensor (power to which base is raised for total elements).
         /// @return Number of blocks to launch (clamped by max_block_).
-        inline size_t gridSize(size_t base, size_t exp) const {return (size_t)std::min(ceil(((float)std::pow(base, exp))/blockSize_),(float)this->max_block_);};
+        inline size_t gridSize(size_t base, size_t exp) const
+        {
+            size_t count = 1;
+            for (size_t i = 0; i < exp; ++i)
+                count *= base;
+            return std::min((count + blockSize_ - 1) / blockSize_, max_block_);
+        }
         
         /// @brief Find and select the GPU device with maximum available memory.
         /// Automatically sets cudaDevice to the selected GPU.

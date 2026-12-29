@@ -165,6 +165,10 @@ namespace lahva
             LPCK_INT info = 0;
             LPCK_INT n = a.shape().first;
             LPCK_INT nrhs = b.shape().second;
+            if (static_cast<size_t>(b.shape().first) != static_cast<size_t>(n))
+            {
+                throw std::runtime_error("B should have as much rows as A. B(n, nrhs)");
+            }
             CholeskyFactorization(a);
             
 #ifdef _APPLE
@@ -196,11 +200,11 @@ namespace lahva
             LPCK_INT info = 0;
             LPCK_INT n = a.shape().first;
             LPCK_INT nrhs = b.shape().second;
-            CholeskyFactorization(a);
             if (static_cast<size_t>(b.shape().first) != static_cast<size_t>(n))
             {
                 throw std::runtime_error("B should have as much rows as A. B(n, nrhs)");
             }
+            CholeskyFactorization(a);
 
 #ifdef _APPLE
             spotrs_(&l_uplo, &n, &nrhs, a.data(), &n, b.data(), &n, &info);
@@ -231,6 +235,10 @@ namespace lahva
             LPCK_INT info = 0;
             LPCK_INT n = a.shape().first;
             LPCK_INT nrhs = b.shape().second;
+            if (static_cast<size_t>(b.shape().first) != static_cast<size_t>(n))
+            {
+                throw std::runtime_error("B should have as much rows as A. B(n, nrhs)");
+            }
             Vector<LPCK_INT> ipiv(n);
             LUFactorization(a, ipiv);
             
@@ -263,12 +271,12 @@ namespace lahva
             LPCK_INT info = 0;
             LPCK_INT n = a.shape().first;
             LPCK_INT nrhs = b.shape().second;
-            Vector<LPCK_INT> ipiv(n);
-            LUFactorization(a, ipiv);
             if (static_cast<size_t>(b.shape().first) != static_cast<size_t>(n))
             {
                 throw std::runtime_error("B should have as much rows as A. B(n, nrhs)");
             }
+            Vector<LPCK_INT> ipiv(n);
+            LUFactorization(a, ipiv);
 
 #ifdef _APPLE
             sgetrs_(Ta, &n, &nrhs, a.data(), &n, ipiv.data(), b.data(), &n, &info);
@@ -300,12 +308,12 @@ namespace lahva
             LPCK_INT info = 0;
             LPCK_INT n = a.shape().first;
             LPCK_INT nrhs = b.shape().second;
-            Vector<LPCK_INT> ipiv(n);
-            LUFactorization(a, ipiv);
             if (static_cast<size_t>(b.shape().first) != static_cast<size_t>(n))
             {
                 throw std::runtime_error("B should have as much rows as A. B(n, nrhs)");
             }
+            Vector<LPCK_INT> ipiv(n);
+            LUFactorization(a, ipiv);
 #ifdef _APPLE
             dgetrs_(Ta, &n, &nrhs, a.data(), &n, ipiv.data(), b.data(), &n, &info);
 #elif defined(W_MKL)
@@ -336,12 +344,12 @@ namespace lahva
             LPCK_INT info = 0;
             LPCK_INT n = a.shape().first;
             LPCK_INT nrhs = b.shape().second;
-            Vector<LPCK_INT> ipiv(n);
-            LUFactorization(a, ipiv);
             if (static_cast<size_t>(b.shape().first) != static_cast<size_t>(n))
             {
                 throw std::runtime_error("B should have as much rows as A. B(n, nrhs)");
             }
+            Vector<LPCK_INT> ipiv(n);
+            LUFactorization(a, ipiv);
 #ifdef _APPLE
             sgetrs_(Ta, &n, &nrhs, a.data(), &n, ipiv.data(), b.data(), &n, &info);
 #elif defined(W_MKL)
