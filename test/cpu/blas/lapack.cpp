@@ -695,6 +695,22 @@ int test_c_solve_gen_sys_transpose() {
     return TEST_PASS;
 }
 
+template <typename T>
+int test_solve_wrong_rhs_rows_throws() {
+    int n_thrown = 0;
+    Matrix<T> A(Shape{3, 3}, (T)0);
+    for (int i = 0; i < 3; i++) A(i, i) = (T)4;
+    Matrix<T> B(Shape{2, 1}, (T)1);
+
+    try { SolvePosSysLinEquations(A, B); } catch (const std::runtime_error&) { n_thrown++; }
+    try { SolveGenSysLinEquations("N", A, B); } catch (const std::runtime_error&) { n_thrown++; }
+    try { SolveGenSysLinEquations(A, B, "N"); } catch (const std::runtime_error&) { n_thrown++; }
+
+    if (!check(n_thrown, 3, check_msg(get_type_name<T>(), "all solvers should throw"))) return TEST_FAIL;
+    if (!check((double)A(0, 0), 4.0, check_msg(get_type_name<T>(), "A should not be overwritten"))) return TEST_FAIL;
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main Test Runner
 // ============================================================================
@@ -753,6 +769,9 @@ int main() {
     total_failures += test_sym_eigenvalue_decomp<float>();
     total_failures += test_sym_eigenvalue_no_vectors<double>();
     total_failures += test_sym_eigenvalue_no_vectors<float>();
+
+    total_failures += test_solve_wrong_rhs_rows_throws<double>();
+    total_failures += test_solve_wrong_rhs_rows_throws<float>();
 
     if (total_failures > 0) {
         std::cerr << "cpu/blas/lapack tests: " << total_failures << " failures" << std::endl;

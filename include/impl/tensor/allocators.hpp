@@ -219,11 +219,11 @@ namespace lahva
 
         /// @brief Converting constructor from CudaHostAllocator of different type
         template <class U>
-        CudaHostAllocatorMapped(CudaHostAllocator<U> const &) : CudaHostAllocator<T>{} {}
+        CudaHostAllocatorMapped(CudaHostAllocator<U> const &) : CudaHostAllocatorMapped<T>{} {}
 
         /// @brief Converting constructor from CPUAllocator of different type
         template <class U>
-        CudaHostAllocatorMapped(CPUAllocator<U> const &) : CudaHostAllocator<T>{} {}
+        CudaHostAllocatorMapped(CPUAllocator<U> const &) : CudaHostAllocatorMapped<T>{} {}
 
         /// @brief Allocate n*sizeof(T) bytes of mapped host memory
         /// @param[in] n number of elements to allocate

@@ -11,34 +11,6 @@ namespace lahva
 {
     namespace gpu
     {
-        /// @brief Device-level warp reduction for final synchronization step.
-        ///
-        /// Reduces values within a warp (32 threads) using the warp shuffle approach.
-        /// Assumes block size is power of 2. Only threads < 32 should call this.
-        ///
-        /// @tparam blockSize CUDA block size (compile-time for unrolling).
-        /// @tparam T Data type for reduction.
-        /// @tparam op Binary reduction operation functor.
-        /// @param sdata Shared memory array containing values to reduce.
-        /// @param tid Thread ID within block.
-        /// @param func Reduction operation functor.
-        template <size_t blockSize, typename T, class op>
-        __device__ void warpReduce(volatile T *sdata, size_t tid, op func)
-        {
-            if (blockSize >= 64)
-                sdata[tid] = func(sdata[tid], sdata[tid + 32]);
-            if (blockSize >= 32)
-                sdata[tid] = func(sdata[tid], sdata[tid + 16]);
-            if (blockSize >= 16)
-                sdata[tid] = func(sdata[tid], sdata[tid + 8]);
-            if (blockSize >= 8)
-                sdata[tid] = func(sdata[tid], sdata[tid + 4]);
-            if (blockSize >= 4)
-                sdata[tid] = func(sdata[tid], sdata[tid + 2]);
-            if (blockSize >= 2)
-                sdata[tid] = func(sdata[tid], sdata[tid + 1]);
-        }
-
         /// @brief GPU kernel for parallel reduction of array elements.
         ///
         /// Reduces input array using parallel reduction within blocks and across grid.
@@ -69,41 +41,16 @@ namespace lahva
         }
         __syncthreads();
 
-        if (blockSize >= 1024)
+        // Fold the upper half onto the lower half. No thread reads a value that is written in the same step.
+        for (size_t count = blockSize; count > 1;)
         {
-            if (tid < 512)
-            {
-                sdata[tid] = func(sdata[tid], sdata[tid+512]);
-            }
+            const size_t half = (count + 1) / 2;
+            if (tid + half < count)
+                sdata[tid] = func(sdata[tid], sdata[tid + half]);
             __syncthreads();
-        }
-        if (blockSize >= 512)
-        {
-            if (tid < 256)
-            {
-                sdata[tid] = func(sdata[tid], sdata[tid+256]);
-            }
-            __syncthreads();
-        }
-        if (blockSize >= 256)
-        {
-            if (tid < 128)
-            {
-                sdata[tid] = func(sdata[tid], sdata[tid+128]);
-            }
-            __syncthreads();
-        }
-        if (blockSize >= 128)
-        {
-            if (tid < 64)
-            {
-                sdata[tid] = func(sdata[tid], sdata[tid+64]);
-            }
-            __syncthreads();
+            count = half;
         }
 
-        if (tid < 32)
-            warpReduce<blockSize, T, op>(sdata, tid, func);
         if (tid == 0)
             g_odata[blockIdx.x] = sdata[0];
     }
@@ -161,24 +108,11 @@ namespace lahva
     template <size_t blockSize, typename T, class op>
     void GPUReduction_(const CudaRuntime &cudart, const unsigned long long ndim, const T* dA, T* dRes, op func)
     {
-        T tot = 0.;
-        size_t n = ndim;
-        size_t blocksPerGrid = std::ceil((1. * n) / blockSize);
-
-        T *tmp = dRes;
-
-        const T *from = dA;
-
-        do
-        {
-            blocksPerGrid = std::ceil((1. * n) / blockSize);
-            reduceCUDA<blockSize><<<blocksPerGrid, blockSize, 0, cudart.getStream()>>>(from, tmp, n, func);
-            from = tmp;
-            n = blocksPerGrid;
-        } while (n > blockSize);
-        if (n > 1)
-            reduceCUDA<blockSize><<<1, blockSize, 0, cudart.getStream()>>>(tmp, tmp, n, func);
-
+        const size_t blocksPerGrid = (ndim + blockSize - 1) / blockSize;
+        reduceCUDA<blockSize><<<blocksPerGrid, blockSize, 0, cudart.getStream()>>>(dA, dRes, ndim, func);
+        // One block for all partial results: it reads its whole input before it writes the result in place
+        if (blocksPerGrid > 1)
+            reduceCUDA<blockSize><<<1, blockSize, 0, cudart.getStream()>>>(dRes, dRes, blocksPerGrid, func);
     }
 
     /// @brief Host dispatcher for GPU reduction with runtime block size selection.

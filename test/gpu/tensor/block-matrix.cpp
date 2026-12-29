@@ -963,6 +963,22 @@ int test_blockmatrix_write_outside_blocks() {
     return TEST_PASS;
 }
 
+template <typename T>
+int test_blockmatrix_copy_outlives_source() {
+    BlockMatrix<T> copy;
+    {
+        BlockMatrix<T> source;
+        source.set_block(0, 0, Matrix<T, CudaHostAllocator<T>>(Shape{2, 3}, (T)1));
+        source.set_block(2, 3, Matrix<T, CudaHostAllocator<T>>(Shape{4, 1}, (T)2));
+        copy = source;
+    }
+    if (!check((int)copy.get_block_shape(1).first, 4, check_msg(get_type_name<T>(), "block shape"))) return TEST_FAIL;
+    if (!check((int)copy.get_block_row(1), 2, check_msg(get_type_name<T>(), "block row"))) return TEST_FAIL;
+    if (!check(copy.get_row_offsets()[2], 6, check_msg(get_type_name<T>(), "row offsets"))) return TEST_FAIL;
+    if (!check((double)copy.sum(), 14.0, check_msg(get_type_name<T>(), "sum"))) return TEST_FAIL;
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -1076,6 +1092,9 @@ int main() {
     total_failures += test_blockmatrix_sparse_cache_copy_and_move<float>();
     total_failures += test_blockmatrix_sparse_csr_sorted_columns<double>();
     total_failures += test_blockmatrix_sparse_csr_sorted_columns<float>();
+
+    total_failures += test_blockmatrix_copy_outlives_source<double>();
+    total_failures += test_blockmatrix_copy_outlives_source<float>();
 
     if (total_failures > 0) {
         std::cerr << "gpu/tensor/blockmatrix tests: " << total_failures << " failures" << std::endl;

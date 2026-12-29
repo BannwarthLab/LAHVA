@@ -285,7 +285,7 @@ namespace lahva
         template<typename T, class op>
         __global__ void ApplyKernel(unsigned long long ndim, const T *a, T* b, op func)
         {
-            int index = blockIdx.x * blockDim.x + threadIdx.x;
+            size_t index = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             if (index < ndim)
             {
                 b[index] = func(a[index], b[index]);
@@ -306,7 +306,7 @@ namespace lahva
         template<typename T, class op>
         __global__ void ApplyKernel(unsigned long long ndim, T *a, T b, op func)
         {
-            int index = blockIdx.x * blockDim.x + threadIdx.x;
+            size_t index = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             if (index < ndim)
             {
                 a[index] = func(a[index], b);

@@ -272,7 +272,7 @@ namespace lahva
             if (this != &other)
             {
                 Tensor<T, Allocator, GPUAllocator>::operator=(static_cast<const Tensor<T, Allocator, GPUAllocator> &>(other));
-                n_ = other.size();
+                n_ = other.n_;
             }
             return *this;
         }
@@ -290,7 +290,7 @@ namespace lahva
             if (this != &other)
             {
                 Tensor<T, Allocator, GPUAllocator>::operator=(static_cast<Tensor<T, Allocator, GPUAllocator> &&>(other));
-                n_ = other.size();
+                n_ = other.n_;
                 other.n_ = 0;
             }
             return *this;

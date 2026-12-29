@@ -95,6 +95,41 @@ int mp_gemms()
     return TEST_PASS;
 }
 
+// Non-square matrices that are only on the device, so their host pointers are all null.
+// The second product reuses the runtime for other shapes and accumulates into C.
+int mp_gemm_non_square_device_only()
+{
+    CudaRuntime cudart(false);
+    MPRuntime mp_rt;
+    mp_rt.nsplits_FP64 = 4;
+
+    for (Shape sa : {Shape(300, 200), Shape(200, 300)})
+    {
+        const Shape sb(sa.second, 250), sc(sa.first, 250);
+        Matrix<double> A_host(sa), B_host(sb), C(sc, 1.0);
+        for (size_t i = 0; i < A_host.size(); i++) A_host[i] = std::sin((double)i);
+        for (size_t i = 0; i < B_host.size(); i++) B_host[i] = std::cos((double)i);
+
+        MixedPrecisionMatrix<double> A(sa, cudart), B(sb, cudart), C_mp(sc);
+        std::fill(C_mp.data(), C_mp.data() + C_mp.size(), 1.0);
+        CopyVectors(cudart, A_host, A);
+        CopyVectors(cudart, B_host, B);
+
+        for (double beta : {0.0, 1.0})
+        {
+            MatrixMatrixProduct(cudart, A_host, B_host, C, 1.0, beta);
+            MatrixMatrixProduct(cudart, mp_rt, A, B, C_mp, 1.0, beta);
+            const double diff = FrobeniusNorm(cudart, C, C_mp);
+            if (!(diff < 1e-5))
+            {
+                std::cerr << check_msg("double", "non-square, device only") << " beta " << beta << " diff " << diff << std::endl;
+                return TEST_FAIL;
+            }
+        }
+    }
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -106,6 +141,8 @@ int main()
     // Mixed precision GEMM tests
     total_failures += mp_gemms<double>();
     total_failures += mp_gemms<float>();
+
+    total_failures += mp_gemm_non_square_device_only();
 
     if (total_failures > 0) {
         std::cerr << "gpu/utils/test-mp tests: " << total_failures << " failures" << std::endl;

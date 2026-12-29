@@ -260,6 +260,21 @@ int test_lowtrimatrix_int_type() {
     return TEST_PASS;
 }
 
+template <typename T>
+int test_lowtrimatrix_assignment_shape() {
+    LowTriMatrix<T> m1(4, (T)2.0);
+    LowTriMatrix<T> copied(2, (T)1.0);
+    LowTriMatrix<T> moved(2, (T)1.0);
+
+    copied = m1;
+    if (!check((int)copied.shape().first, 4, check_msg(get_type_name<T>(), "copy"))) return TEST_FAIL;
+    moved = std::move(m1);
+    if (!check((int)moved.shape().first, 4, check_msg(get_type_name<T>(), "move"))) return TEST_FAIL;
+    if (!check((double)moved(3, 3), 2.0, check_msg(get_type_name<T>(), "last element"))) return TEST_FAIL;
+
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -316,6 +331,9 @@ int main() {
     // Types (specific type tests - not templated)
     total_failures += test_lowtrimatrix_float_type();
     total_failures += test_lowtrimatrix_int_type();
+
+    total_failures += test_lowtrimatrix_assignment_shape<double>();
+    total_failures += test_lowtrimatrix_assignment_shape<float>();
 
     if (total_failures > 0) {
         std::cerr << "cpu/tensor/lowtrimatrix tests: " << total_failures << " failures" << std::endl;

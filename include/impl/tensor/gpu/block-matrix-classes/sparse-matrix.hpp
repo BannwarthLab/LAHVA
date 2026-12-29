@@ -728,6 +728,9 @@ namespace lahva
         const SparseMatrix<T> &BlockMatrix_<T>::get_sparse(const CudaRuntime &cudart, SparseFormat format,
                                                            cudaDataType_t precision) const
         {
+            // The sparse values are packed from the host blocks
+            sync_host_blocks(cudart);
+
             std::shared_ptr<SparseMatrix<T>> &slot = sparse_cache_[static_cast<size_t>(format)];
 
             // Device data is only usable on the device it was uploaded to

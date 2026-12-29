@@ -2,6 +2,7 @@
 /// @brief CPU utility functions for tensor and matrix dimension validation.
 
 #pragma once
+#include <stdexcept>
 #include <tuple>
 #include "const.h"
 #include "linalg.hpp"
@@ -22,6 +23,34 @@ namespace lahva{
     template<typename T, typename U>
     void check_equal_size(const Tensor_<T>& v1, const Tensor_<U>& v2){
         assert(v1.size() == v2.size());
+    };
+
+    /// @brief Number of elements of a tensor that a stride visits.
+    ///
+    /// @param v Tensor treated as a vector.
+    /// @param inc Stride between the visited elements.
+    /// @return Number of visited elements: 1 + (v.size() - 1) / inc, or 0 for an empty tensor.
+    /// @throw std::invalid_argument if the stride is 0.
+    template<typename T>
+    size_t strided_count(const Tensor_<T>& v, size_t inc){
+        if (inc == 0) throw std::invalid_argument("The stride must be larger than 0");
+        return v.size() == 0 ? 0 : 1 + (v.size() - 1) / inc;
+    };
+
+    /// @brief Number of elements that the strides visit in two tensors.
+    ///
+    /// @param v1 First tensor treated as a vector.
+    /// @param inc1 Stride between the visited elements of v1.
+    /// @param v2 Second tensor treated as a vector.
+    /// @param inc2 Stride between the visited elements of v2.
+    /// @return Number of visited elements, equal for both tensors.
+    /// @throw std::invalid_argument if the strides visit a different number of elements in v1 and v2.
+    template<typename T>
+    size_t strided_count(const Tensor_<T>& v1, size_t inc1, const Tensor_<T>& v2, size_t inc2){
+        const size_t n = strided_count(v1, inc1);
+        if (strided_count(v2, inc2) != n)
+            throw std::invalid_argument("The strides visit a different number of elements in the two vectors");
+        return n;
     };
 
     namespace cpu

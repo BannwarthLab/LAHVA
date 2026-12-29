@@ -83,6 +83,8 @@ namespace lahva
         template <typename high, typename Allocator, typename GPUAllocator>
         void MixedPrecisionMatrix<high, Allocator, GPUAllocator>::merge(const CudaRuntime &cudart, const high* alphas, high ini_beta)
         {
+            // The split of the old values is no longer valid
+            this->resetSplit();
             ScaleVector(cudart, ini_beta, *this);
             
             

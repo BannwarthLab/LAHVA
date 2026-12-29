@@ -938,6 +938,31 @@ int test_matrix_precision_init_list() {
     return TEST_PASS;
 }
 
+template <typename T>
+int test_gpu_diagonal_non_square(CudaRuntime& cudart) {
+    for (Shape s : {Shape{2, 3}, Shape{3, 2}}) {
+        GPUMatrix<T> m(s);
+        for (size_t j = 0; j < s.second; j++)
+            for (size_t i = 0; i < s.first; i++)
+                m(i, j) = (T)(10 * i + j);
+
+        GPUVector<T> host_diag = m.get_diagonal();
+        if (!check((double)host_diag[1], 11.0, check_msg(get_type_name<T>(), "host get"))) return TEST_FAIL;
+        GPUVector<T> diag = m.get_diagonal(cudart);
+        diag.copy2host(cudart);
+        cudart.synchronize();
+        if (!check((double)diag[1], 11.0, check_msg(get_type_name<T>(), "device get"))) return TEST_FAIL;
+
+        GPUVector<T> values(2, (T)-5);
+        m.set_diagonal(cudart, values);
+        m.copy2host(cudart);
+        cudart.synchronize();
+        if (!check((double)m(1, 1), -5.0, check_msg(get_type_name<T>(), "device set"))) return TEST_FAIL;
+        if (!check((double)m(0, 1), 1.0, check_msg(get_type_name<T>(), "off-diagonal"))) return TEST_FAIL;
+    }
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -1052,6 +1077,9 @@ int main() {
     total_failures += test_matrix_precision_large_matrix();
     total_failures += test_matrix_precision_element_access();
     total_failures += test_matrix_precision_init_list();
+
+    total_failures += test_gpu_diagonal_non_square<double>(cudart);
+    total_failures += test_gpu_diagonal_non_square<float>(cudart);
 
     if (total_failures > 0) {
         std::cerr << "gpu/tensor/matrix tests: " << total_failures << " failures" << std::endl;

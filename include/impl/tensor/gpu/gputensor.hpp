@@ -72,35 +72,23 @@ namespace lahva
 
             /// @brief Copy constructor for GPU tensor
             /// @param[in] other source GPU tensor to copy
-            Tensor(const Tensor &other) : lahva::Tensor<T, Allocator>{other},
-                                          gpualloc_{other.get_gpuallocator()},
-                                          is_on_device_{other.is_on_device_}
+            Tensor(const Tensor &other) : lahva::Tensor<T, Allocator>{other}, gpu_buffer{other.gpu_buffer}
             {
-                if (other.is_on_device_)
-                {
-                    this->device_ptr_.reset(gpualloc_.allocate(this->size()));
-                    CopyTensors(other.size(), other.gpu_data(), this->gpu_data(), gpualloc_.getStream());
-                }
+                this->copy_device_data(other);
             };
 
             /// @brief Move constructor for GPU tensor
             /// @param[in] other source GPU tensor to move from
-            Tensor(Tensor &&other) : lahva::Tensor<T, Allocator>{std::move(other)}
+            Tensor(Tensor &&other) : lahva::Tensor<T, Allocator>{std::move(other)},
+                                     gpualloc_{other.get_gpuallocator()},
+                                     device_ptr_{std::move(other.device_ptr_)},
+                                     is_on_device_{other.is_on_device_},
+                                     gpu_buffer{other.gpu_buffer},
+                                     device_view_ptr_{other.device_view_ptr_},
+                                     device_view_active_{other.device_view_active_}
             {
-                this->gpualloc_ = other.get_gpuallocator();
-                if (this->size() == other.size())
-                {
-                    is_on_device_ = other.is_on_device_;
-                    this->device_ptr_ = std::move(other.device_ptr_);
-                }
-                else
-                {
-                    this->device_ptr_.reset();
-                    this->is_on_device_ = false;
-                    other.device_ptr_.reset();
-                }
-
                 other.is_on_device_ = false;
+                other.clear_device_view();
             };
 
             /// @brief Copy assignment operator
@@ -110,19 +98,13 @@ namespace lahva
             {
                 if (this != &other)
                 {
-                    this->gpualloc_ = other.get_gpuallocator();
-                    if (!other.gpu_buffer)
+                    // A device-only source has no host data, so a host buffer that still fits is kept
+                    if (!other.gpu_buffer || this->count_ != other.count_)
                     {
                         lahva::Tensor<T, Allocator>::operator=(other);
                     }
-                    this->is_on_device_ = other.is_on_device_;
                     this->gpu_buffer = other.gpu_buffer;
-
-                    if (other.is_on_device_)
-                    {
-                        this->device_ptr_.reset(gpualloc_.allocate(this->size()));
-                        CopyTensors(other.size(), other.gpu_data(), this->gpu_data(), gpualloc_.getStream());
-                    }
+                    this->copy_device_data(other);
                 }
                 return *this;
             };
@@ -134,23 +116,40 @@ namespace lahva
             {
                 if (this != &other)
                 {
-                    if (!other.gpu_buffer)
+                    // A device-only source has no host data, so a host buffer that still fits is kept
+                    if (!other.gpu_buffer || this->count_ != other.count_)
                     {
                         lahva::Tensor<T, Allocator>::operator=(std::move(other));
-                    }
-                    else
-                    {
-                        this->count_ = other.count_;
                     }
                     this->gpu_buffer = other.gpu_buffer;
                     this->gpualloc_ = other.get_gpuallocator();
                     this->is_on_device_ = other.is_on_device_;
                     this->device_ptr_ = std::move(other.device_ptr_);
+                    this->device_view_ptr_ = other.device_view_ptr_;
+                    this->device_view_active_ = other.device_view_active_;
 
                     other.is_on_device_ = false;
+                    other.clear_device_view();
                 }
                 return *this;
             };
+
+        private:
+            /// @brief Replace the device data by a copy of the device data of another tensor of the same size
+            /// @param[in] other source GPU tensor
+            void copy_device_data(const Tensor &other)
+            {
+                // Always free the old buffer: it may have another size or live on another device
+                this->device_ptr_.reset();
+                this->gpualloc_ = other.get_gpuallocator();
+                this->device_ptr_.get_deleter() = this->gpualloc_;
+                this->is_on_device_ = other.is_on_device_;
+                if (other.is_on_device_ && other.gpu_data() != nullptr)
+                {
+                    this->device_ptr_.reset(gpualloc_.allocate(this->size()));
+                    CopyTensors(other.size(), other.gpu_data(), this->gpu_data(), gpualloc_.getStream());
+                }
+            }
 
         protected:
             /// @brief GPU memory allocator instance

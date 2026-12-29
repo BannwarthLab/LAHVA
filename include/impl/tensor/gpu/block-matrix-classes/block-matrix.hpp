@@ -154,6 +154,12 @@ namespace lahva
             /// @brief Number of times only the values of a cached sparse representation were refreshed
             size_t sparse_values_refresh_count() const { return sparse_values_refresh_count_; }
 
+        protected:
+            /// @brief Bring the host blocks up to date with results that are only on the device
+            /// @param[in] cudart CUDA runtime instance
+            /// @note Called before the sparse data is packed from the host blocks. No-op for types without device blocks.
+            virtual void sync_host_blocks(const CudaRuntime &cudart) const { (void)cudart; }
+
         private:
             /// @brief Cached sparse representations, one slot per SparseFormat (CSR, BSR)
             mutable std::shared_ptr<SparseMatrix<T>> sparse_cache_[2];
@@ -265,7 +271,7 @@ namespace lahva
                 if (idx >= block_order_.size()) {
                     throw std::out_of_range("Block index " + std::to_string(idx) + " out of range");
                 }
-                return block_order_[idx]->second.shape();
+                return blocks_.at(block_order_[idx]).shape();
             }
 
             /// @brief Get row offsets for all blocks
@@ -338,7 +344,7 @@ namespace lahva
                 if (idx >= block_order_.size()) {
                     throw std::out_of_range("Block index out of range");
                 }
-                return block_order_[idx]->first.first;
+                return block_order_[idx].first;
             }
 
             /// @brief Get element column position for a block by linear index
@@ -346,7 +352,7 @@ namespace lahva
                 if (idx >= block_order_.size()) {
                     throw std::out_of_range("Block index out of range");
                 }
-                return block_order_[idx]->first.second;
+                return block_order_[idx].second;
             }
 
             /// @brief Get block data by element-space row and column position
@@ -383,6 +389,15 @@ namespace lahva
                     compute_block_dims();
                 }
                 return cached_num_block_cols_;
+            }
+
+            /// @brief Sum of the elements of all blocks (host data)
+            /// @return sum of all block elements
+            T sum() const {
+                T res = (T)0;
+                for (const auto &[pos, block] : blocks_)
+                    res += block.sum();
+                return res;
             }
 
             /// @brief Check if a block exists at position (i,j)
@@ -444,7 +459,7 @@ namespace lahva
                 }
 
                 if (is_new_block) {
-                    block_order_.push_back(blocks_.find({i, j}));
+                    block_order_.push_back({i, j});
                 }
 
                 update_dimensions();
@@ -534,7 +549,7 @@ namespace lahva
             std::map<std::pair<size_t, size_t>, Matrix<T, Allocator>> blocks_;
 
             /// @brief Iterators to blocks in insertion order
-            std::vector<typename std::map<std::pair<size_t, size_t>, Matrix<T, Allocator>>::iterator> block_order_;
+            std::vector<std::pair<size_t, size_t>> block_order_;
 
             /// @brief Cached row offsets for blocks
             mutable std::vector<int> row_offsets_;
@@ -577,9 +592,9 @@ namespace lahva
                 cached_num_block_rows_ = 0;
                 cached_num_block_cols_ = 0;
 
-                for (const auto& block_it : block_order_) {
-                    cached_num_block_rows_ = std::max(cached_num_block_rows_, block_it->first.first + 1);
-                    cached_num_block_cols_ = std::max(cached_num_block_cols_, block_it->first.second + 1);
+                for (const auto& pos : block_order_) {
+                    cached_num_block_rows_ = std::max(cached_num_block_rows_, pos.first + 1);
+                    cached_num_block_cols_ = std::max(cached_num_block_cols_, pos.second + 1);
                 }
 
                 block_dims_valid_ = true;
@@ -593,8 +608,8 @@ namespace lahva
                 int row_offset = 0;
                 int col_offset = 0;
 
-                for (const auto& block_it : block_order_) {
-                    Shape s = block_it->second.shape();
+                for (const auto& pos : block_order_) {
+                    Shape s = blocks_.at(pos).shape();
                     row_offsets_.push_back(row_offset);
                     col_offsets_.push_back(col_offset);
                     row_offset += static_cast<int>(s.first);

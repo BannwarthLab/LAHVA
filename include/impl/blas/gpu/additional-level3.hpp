@@ -216,16 +216,17 @@ namespace lahva
         {
 
 
-            if (A.data() == B.data())
+            // The shortcut for A * A overwrites C, so it cannot accumulate into C
+            if (&A == &B && beta == (high)0.0)
             {
 
                 A.template split<__half>(cudart, mp_rt.template getMaxSplits<high>(),
                     mp_rt.template getMPBuffer<high>(cudart, A.shape()));
 
                 MatrixMatrixProductFP16(cudart, A.template getSplitMatrices<__half>()[1], A.template getSplitMatrices<__half>()[0],
-                    mp_rt.template getMPBuffer<high>(cudart, A.shape()), scalbn(alpha, A.getSplitExponent(1) + A.getSplitExponent(0)) , 0.0, Ta, Tb);
-                AddMatrices(cudart, mp_rt.template getMPBuffer<high>(cudart, A.shape()),
-                    mp_rt.template getMPBuffer<high>(cudart, A.shape()), C, 1.0f, 1.0f, "N", "T");
+                    mp_rt.template getMPBuffer<high>(cudart, C.shape()), scalbn(alpha, A.getSplitExponent(1) + A.getSplitExponent(0)) , 0.0, Ta, Tb);
+                AddMatrices(cudart, mp_rt.template getMPBuffer<high>(cudart, C.shape()),
+                    mp_rt.template getMPBuffer<high>(cudart, C.shape()), C, 1.0f, 1.0f, "N", "T");
                 MatrixMatrixProductFP16(cudart, A.template getSplitMatrices<__half>()[0], A.template getSplitMatrices<__half>()[0], C,
                     scalbn(alpha, A.getSplitExponent(0) + A.getSplitExponent(0)) , 1.0, Ta, Tb);
                 if (!mp_rt.fast_mode)
@@ -269,17 +270,19 @@ namespace lahva
             bool fast = mp_rt.fast_mode;
             bool batch = mp_rt.batch_mode;
             size_t maxsplit = mp_rt.template getMaxSplits<high>();
-            if (A.data() == B.data())
+
+            // SplitMatrix destroys its input, so split a copy. C can hold it if its values are not needed.
+            auto split_buffer = [&](const Shape &shape) -> Matrix_<high> &
+            {
+                if (beta == (high)0.0 && C.shape() == shape && &C != &A && &C != &B)
+                    return C;
+                return mp_rt.template getMPBuffer<high>(cudart, shape);
+            };
+
+            if (&A == &B)
             {
 
-                if (beta == 0.0)
-                {
-                    A.template split<__half>(cudart, maxsplit, C);
-                }
-                else
-                {
-                    A.template split<__half>(cudart, maxsplit, mp_rt.template getMPBuffer<high>(cudart, A.shape()));
-                }
+                A.template split<__half>(cudart, maxsplit, split_buffer(A.shape()));
                 size_t asize = A.template splitSize<__half>();
                 size_t index = 0;
                 size_t combinations = 0;
@@ -355,16 +358,8 @@ namespace lahva
             }
             else
             {
-                if (beta == 0.0)
-                {
-                    A.template split<__half>(cudart, maxsplit, C);
-                    B.template split<__half>(cudart, maxsplit, C);
-                }
-                else
-                {
-                    A.template split<__half>(cudart, maxsplit, mp_rt.template getMPBuffer<high>(cudart, A.shape()));
-                    B.template split<__half>(cudart, maxsplit, mp_rt.template getMPBuffer<high>(cudart, B.shape()));
-                }
+                A.template split<__half>(cudart, maxsplit, split_buffer(A.shape()));
+                B.template split<__half>(cudart, maxsplit, split_buffer(B.shape()));
                 size_t asize = A.template splitSize<__half>();
                 size_t bsize = B.template splitSize<__half>();
                 size_t combinations = 0;

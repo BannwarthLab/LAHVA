@@ -75,6 +75,9 @@ namespace lahva
             /// @brief Replace all blocks with zero-initialized blocks of the given shapes
             /// @param[in] shapes shape of each new block, in block order
             virtual void set_block_shapes(const std::vector<Shape> &shapes) = 0;
+
+            /// @brief Tell the matrix that a GPU operation wrote to its device blocks
+            virtual void mark_device_modified() = 0;
         };
 
         /// @brief GPU-accelerated block-diagonal matrix with batched operations.
@@ -142,7 +145,22 @@ namespace lahva
             /// @brief Whether the GPU cache (gpu_data_) is valid and up-to-date with host
             mutable bool gpu_data_valid_ = false;
 
+            /// @brief Whether the device blocks hold results that the host blocks do not have yet
+            mutable bool host_stale_ = false;
+
+            /// @brief Copy device results to the host blocks, if the host does not have them yet
+            /// @param[in] cudart CUDA runtime instance
+            void sync_host_blocks(const CudaRuntime &cudart) const override {
+                if (host_stale_ && gpu_data_valid_) {
+                    cudart.synchronize();
+                    const_cast<BlockDiagMatrix *>(this)->copy2host(cudart);
+                }
+            }
+
         public:
+            /// @brief Tell the matrix that a GPU operation wrote to its device blocks
+            void mark_device_modified() override { host_stale_ = true; }
+
             /// @brief Lazily copy host blocks to GPU (internal optimization - caches result)
             /// @note Internal library method; prefer copy2device() for public API
             /// @throws std::invalid_argument if the matrix has no blocks
@@ -168,6 +186,7 @@ namespace lahva
                     gpu_data_ = nullptr;
                 }
                 gpu_data_valid_ = false;
+                host_stale_ = false;
             }
 
         public:
@@ -217,12 +236,14 @@ namespace lahva
                 n_rows_{other.n_rows_}, n_cols_{other.n_cols_},
                 blocks_{std::move(other.blocks_)},
                 gpu_data_{other.gpu_data_},
-                gpu_data_valid_{other.gpu_data_valid_}
+                gpu_data_valid_{other.gpu_data_valid_},
+                host_stale_{other.host_stale_}
             {
                 other.n_rows_ = 0;
                 other.n_cols_ = 0;
                 other.gpu_data_ = nullptr;
                 other.gpu_data_valid_ = false;
+                other.host_stale_ = false;
             }
 
             /// @brief Move assignment operator
@@ -241,6 +262,7 @@ namespace lahva
                     blocks_ = std::move(other.blocks_);
                     gpu_data_ = other.gpu_data_;
                     gpu_data_valid_ = other.gpu_data_valid_;
+                    host_stale_ = other.host_stale_;
                     row_offsets_valid_ = false;
                     col_offsets_valid_ = false;
                     d_offsets_valid_ = false;
@@ -248,6 +270,7 @@ namespace lahva
                     other.n_cols_ = 0;
                     other.gpu_data_ = nullptr;
                     other.gpu_data_valid_ = false;
+                    other.host_stale_ = false;
                 }
                 return *this;
             }
@@ -526,6 +549,15 @@ namespace lahva
                     init_gpu_offsets(cudart);
                 }
                 return d_block_col_sizes_.gpu_data();
+            }
+
+            /// @brief Sum of the elements of all blocks (host data)
+            /// @return sum of all block elements
+            T sum() const {
+                T res = (T)0;
+                for (const auto &[pos, block] : blocks_)
+                    res += block.sum();
+                return res;
             }
 
             /// @brief Extract main diagonals from all blocks as concatenated vector
@@ -876,6 +908,7 @@ namespace lahva
 
                 const GPUBlockDiagData<T>& gpu_data = *gpu_data_;
                 this->mark_modified();
+                host_stale_ = false;
 
                 get_cuda_error(cudaMemcpy(gpu_data.h_packed, gpu_data.d_data,
                                          gpu_data.padded_stride * gpu_data.num_blocks * sizeof(T),

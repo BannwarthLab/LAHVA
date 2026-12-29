@@ -262,6 +262,14 @@ int test_blockdiag_write_outside_blocks() {
     return TEST_PASS;
 }
 
+template <typename T>
+int test_blockdiag_sum() {
+    const BlockDiagMatrix<T> m(std::vector<Shape>{Shape{2, 2}, Shape{3, 1}}, (T)2);
+    if (!check((double)m.sum(), 14.0, check_msg(get_type_name<T>(), "sum"))) return TEST_FAIL;
+    if (!check((double)BlockDiagMatrix<T>().sum(), 0.0, check_msg(get_type_name<T>(), "no blocks"))) return TEST_FAIL;
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -306,6 +314,9 @@ int main() {
     total_failures += test_blockdiag_add_block<float>();
     total_failures += test_blockdiag_add_block_at_index<float>();
     total_failures += test_blockdiag_copy_constructor<float>();
+
+    total_failures += test_blockdiag_sum<double>();
+    total_failures += test_blockdiag_sum<float>();
 
     if (total_failures > 0) {
         std::cerr << "cpu/tensor/blockdiagmatrix tests: " << total_failures << " failures" << std::endl;

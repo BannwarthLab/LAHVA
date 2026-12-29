@@ -20,7 +20,7 @@ namespace lahva
         template<typename in, typename out>
         __global__ void CopyTensors_(unsigned long size, const in* d_in, out* d_out)
         {
-            unsigned long idx = blockIdx.x * blockDim.x + threadIdx.x;
+            unsigned long idx = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
             if (idx < size)
                 d_out[idx] = d_in[idx];
         }
@@ -45,8 +45,8 @@ namespace lahva
         /// @param b Output vector (double precision, accumulated).
         __global__ void AddVector_(unsigned long long ndim, const double alpha, const float *a, double *b)
         {
-            int index = blockIdx.x * blockDim.x + threadIdx.x;
-            const size_t stride = blockDim.x * gridDim.x;
+            size_t index = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
+            const size_t stride = (size_t)blockDim.x * gridDim.x;
             #pragma unroll
             for (size_t i = index; i < ndim; i += stride)
             {
@@ -66,8 +66,8 @@ namespace lahva
         /// @param b Output vector (double precision, accumulated with Kahan correction).
         __global__ void BetterSum(unsigned long long ndim, unsigned int nsplit, const double* alphas, const float **as, double *b)
         {
-            int index = blockIdx.x * blockDim.x + threadIdx.x;
-            const size_t stride = blockDim.x * gridDim.x;
+            size_t index = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
+            const size_t stride = (size_t)blockDim.x * gridDim.x;
             #pragma unroll
             for (size_t i = index; i < ndim; i += stride)
             {
@@ -95,8 +95,8 @@ namespace lahva
         /// @param b Output vector (single precision, accumulated).
         __global__ void AddVector_(unsigned long long ndim, const double alpha, const double *a, float *b)
         {
-            int index = blockIdx.x * blockDim.x + threadIdx.x;
-            const size_t stride = blockDim.x * gridDim.x;
+            size_t index = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
+            const size_t stride = (size_t)blockDim.x * gridDim.x;
             #pragma unroll
             for (size_t i = index; i < ndim; i += stride)
             {
@@ -115,8 +115,8 @@ namespace lahva
         /// @param b Output vector (double precision, accumulated).
         __global__ void AddVector_(unsigned long long ndim, const double alpha, const __half *a, double *b)
         {
-            int index = blockIdx.x * blockDim.x + threadIdx.x;
-            const size_t stride = blockDim.x * gridDim.x;
+            size_t index = (size_t)blockIdx.x * blockDim.x + threadIdx.x;
+            const size_t stride = (size_t)blockDim.x * gridDim.x;
             #pragma unroll
             for (size_t i = index; i < ndim; i += stride)
             {

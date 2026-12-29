@@ -72,8 +72,8 @@ namespace lahva
             CBLAS_TRANSPOSE transa = get_trans(Ta);
             CBLAS_TRANSPOSE transb = get_trans(Tb);
 
-            int b_rows = static_cast<int>(b.shape().first);
-            int m_out = static_cast<int>(c.shape().first);
+            size_t b_rows = b.shape().first;
+            size_t m_out = c.shape().first;
 
             int m, n, k;
             std::tie(m, n, k) = check_size_mm(a, b, c, transa, transb);
@@ -82,7 +82,7 @@ namespace lahva
             const std::vector<int> &input_offsets = (transa == CblasNoTrans) ? a.get_col_offsets() : a.get_row_offsets();
             const std::vector<int> &output_offsets = (transa == CblasNoTrans) ? a.get_row_offsets() : a.get_col_offsets();
             // Rows of op(B) are columns of B when transposed
-            const int b_stride = (transb == CblasNoTrans) ? 1 : b_rows;
+            const size_t b_stride = (transb == CblasNoTrans) ? 1 : b_rows;
 
             std::vector<const double*> a_array, b_array;
             std::vector<double*> c_array;
@@ -222,8 +222,8 @@ namespace lahva
 
             auto b_shape = b.shape();
             auto c_shape = c.shape();
-            int b_rows = static_cast<int>(b_shape.first);
-            int m_out = static_cast<int>(c_shape.first);
+            size_t b_rows = b_shape.first;
+            size_t m_out = c_shape.first;
 
             int m, n, k;
             std::tie(m, n, k) = check_size_mm(a, b, c, transa, transb);
@@ -232,7 +232,7 @@ namespace lahva
             const std::vector<int> &input_offsets = (transa == CblasNoTrans) ? a.get_col_offsets() : a.get_row_offsets();
             const std::vector<int> &output_offsets = (transa == CblasNoTrans) ? a.get_row_offsets() : a.get_col_offsets();
             // Rows of op(B) are columns of B when transposed
-            const int b_stride = (transb == CblasNoTrans) ? 1 : b_rows;
+            const size_t b_stride = (transb == CblasNoTrans) ? 1 : b_rows;
 
             std::vector<const float*> a_array, b_array;
             std::vector<float*> c_array;
@@ -370,17 +370,17 @@ namespace lahva
             CBLAS_TRANSPOSE transb = get_trans(Tb);
 
             auto a_shape = a.shape();
-            int m = static_cast<int>(a_shape.first);
-            int k = static_cast<int>(a_shape.second);
+            size_t m = a_shape.first;
+            size_t k = a_shape.second;
 
-            int m_out, n_out, k_out;
+            size_t m_out, n_out, k_out;
             std::tie(m_out, n_out, k_out) = check_size_mm(a, b, c, transa, transb);
 
             // Block offsets along op(B): transposing swaps its rows and columns
             const std::vector<int> &input_offsets = (transb == CblasNoTrans) ? b.get_row_offsets() : b.get_col_offsets();
             const std::vector<int> &output_offsets = (transb == CblasNoTrans) ? b.get_col_offsets() : b.get_row_offsets();
             // Columns of op(A) are rows of A when transposed
-            const int a_stride = (transa == CblasNoTrans) ? m : 1;
+            const size_t a_stride = (transa == CblasNoTrans) ? m : 1;
 
             std::vector<const double*> a_array, b_array;
             std::vector<double*> c_array;
@@ -527,17 +527,17 @@ namespace lahva
             CBLAS_TRANSPOSE transb = get_trans(Tb);
 
             auto a_shape = a.shape();
-            int m = static_cast<int>(a_shape.first);
-            int k = static_cast<int>(a_shape.second);
+            size_t m = a_shape.first;
+            size_t k = a_shape.second;
 
-            int m_out, n_out, k_out;
+            size_t m_out, n_out, k_out;
             std::tie(m_out, n_out, k_out) = check_size_mm(a, b, c, transa, transb);
 
             // Block offsets along op(B): transposing swaps its rows and columns
             const std::vector<int> &input_offsets = (transb == CblasNoTrans) ? b.get_row_offsets() : b.get_col_offsets();
             const std::vector<int> &output_offsets = (transb == CblasNoTrans) ? b.get_col_offsets() : b.get_row_offsets();
             // Columns of op(A) are rows of A when transposed
-            const int a_stride = (transa == CblasNoTrans) ? m : 1;
+            const size_t a_stride = (transa == CblasNoTrans) ? m : 1;
 
             std::vector<const float*> a_array, b_array;
             std::vector<float*> c_array;
@@ -812,9 +812,9 @@ namespace lahva
                                     const double beta, Matrix_<double> &c)
         {
             int m, n, k;
-            std::tie(m, n, k) = check_size_mm(a, b, c);
-            BLAS_INT lda = get_leading(m, k);
-            BLAS_INT ldb = get_leading(k, n);
+            std::tie(m, n, k) = (side == CblasLeft) ? check_size_mm(a, b, c) : check_size_mm(b, a, c);
+            BLAS_INT lda = get_leading(k, k);
+            BLAS_INT ldb = get_leading(m, n);
             BLAS_INT ldc = get_leading(m, n);
             cblas_dsymm(major, side, tri, m, n, alpha, a.data(), lda, b.data(), ldb, beta, c.data(), ldc);
         };
@@ -834,10 +834,10 @@ namespace lahva
                                     const float beta, Matrix_<float> &c)
         {
             int m, n, k;
-            std::tie(m, n, k) = check_size_mm(a, b, c);
+            std::tie(m, n, k) = (side == CblasLeft) ? check_size_mm(a, b, c) : check_size_mm(b, a, c);
 
-            BLAS_INT lda = get_leading(m, k);
-            BLAS_INT ldb = get_leading(k, n);
+            BLAS_INT lda = get_leading(k, k);
+            BLAS_INT ldb = get_leading(m, n);
             BLAS_INT ldc = get_leading(m, n);
 
             cblas_ssymm(major, side, tri, m, n, alpha, a.data(), lda, b.data(), ldb, beta, c.data(), ldc);

@@ -432,9 +432,8 @@ namespace lahva
         Vector<T, Allocator> Matrix<T, Allocator>::get_diagonal() const
         {
             size_t min_dim = std::min(n_cols_, n_rows_);
-            size_t max_dim = std::max(n_cols_, n_rows_);
             Vector<T, Allocator> diag(min_dim);
-            cpu::CopyVectors(diag.size(), this->data(), max_dim + 1, diag.data(), 1);
+            cpu::CopyVectors(diag.size(), this->data(), n_rows_ + 1, diag.data(), 1);
 
             return diag;
         }
@@ -448,8 +447,7 @@ namespace lahva
             {
                 throw std::runtime_error("The vector given to set diagonal doesn't correspond to the minimal dimension.");
             }
-            size_t max_dim = std::max(n_cols_, n_rows_);
-            cpu::CopyVectors(diag.size(), diag.data(), 1, this->data(), max_dim + 1);
+            cpu::CopyVectors(diag.size(), diag.data(), 1, this->data(), n_rows_ + 1);
         }
     } // namespace cpu
 } // namespace lahva

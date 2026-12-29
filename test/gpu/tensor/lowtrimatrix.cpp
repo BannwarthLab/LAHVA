@@ -413,6 +413,21 @@ int test_gpu_lowtrimatrix_const_access_full() {
     return TEST_PASS;
 }
 
+template <typename T>
+int test_gpu_lowtrimatrix_assignment_shape() {
+    LowTriMatrix<T> m1(4, (T)2.0);
+    LowTriMatrix<T> copied(2, (T)1.0);
+    LowTriMatrix<T> moved(2, (T)1.0);
+
+    copied = m1;
+    if (!check((int)copied.shape().first, 4, check_msg(get_type_name<T>(), "copy"))) return TEST_FAIL;
+    moved = std::move(m1);
+    if (!check((int)moved.shape().first, 4, check_msg(get_type_name<T>(), "move"))) return TEST_FAIL;
+    if (!check((double)moved(3, 3), 2.0, check_msg(get_type_name<T>(), "last element"))) return TEST_FAIL;
+
+    return TEST_PASS;
+}
+
 // ============================================================================
 // Main
 // ============================================================================
@@ -464,6 +479,9 @@ int main() {
     total_failures += test_gpu_lowtrimatrix_shape_accessors();
     total_failures += test_gpu_lowtrimatrix_int_type_access();
     total_failures += test_gpu_lowtrimatrix_const_access_full();
+
+    total_failures += test_gpu_lowtrimatrix_assignment_shape<double>();
+    total_failures += test_gpu_lowtrimatrix_assignment_shape<float>();
 
     if (total_failures > 0) {
         std::cerr << "gpu/tensor/lowtrimatrix tests: " << total_failures << " failures" << std::endl;

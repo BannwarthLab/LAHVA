@@ -407,7 +407,7 @@ namespace lahva
 
         /// @brief Implementation: Move constructor
         template <typename T, class Allocator, class GPUAllocator>
-        Matrix<T, Allocator, GPUAllocator>::Matrix(Matrix<T, Allocator, GPUAllocator> &&other) : Tensor<T, Allocator, GPUAllocator>{other},
+        Matrix<T, Allocator, GPUAllocator>::Matrix(Matrix<T, Allocator, GPUAllocator> &&other) : Tensor<T, Allocator, GPUAllocator>{std::move(other)},
                                                                                                  n_rows_{other.n_rows_}, n_cols_{other.n_cols_}
         {
 
@@ -506,9 +506,8 @@ namespace lahva
         Vector<T, Allocator, GPUAllocator> Matrix<T, Allocator, GPUAllocator>::get_diagonal() const
         {
             size_t min_dim = std::min(n_cols_, n_rows_);
-            size_t max_dim = std::max(n_cols_, n_rows_);
             Vector<T, Allocator, GPUAllocator> diag(min_dim);
-            cpu::CopyVectors(diag.size(), this->data(), max_dim + 1, diag.data(), 1);
+            cpu::CopyVectors(diag.size(), this->data(), n_rows_ + 1, diag.data(), 1);
 
             return diag;
         }
@@ -532,8 +531,7 @@ namespace lahva
             {
                 throw std::runtime_error("The vector given to set diagonal doesn't correspond to the minimal dimension.");
             }
-            size_t max_dim = std::max(n_cols_, n_rows_);
-            cpu::CopyVectors(diag.size(), diag.data(), 1, this->data(), max_dim + 1);
+            cpu::CopyVectors(diag.size(), diag.data(), 1, this->data(), n_rows_ + 1);
         }
 
         /// @brief Implementation: Set diagonal on GPU using CUDA kernel
@@ -564,8 +562,7 @@ namespace lahva
         template <typename T, typename U, typename V>
         void GetDiagonal(const CPURuntime &cpurt, const gpu::Matrix<T, U, V> &mat, gpu::Vector<T, U, V> &vec)
         {
-            size_t max_dim = std::max(mat.shape().first, mat.shape().second);
-            cpu::CopyVectors(vec.size(), mat->data(), max_dim + 1, vec.data(), 1);
+            cpu::CopyVectors(vec.size(), mat.data(), mat.shape().first + 1, vec.data(), 1);
         };
 
         /// @brief Get the diagonal of a matrix
@@ -577,8 +574,7 @@ namespace lahva
         template <typename T, typename U, typename V>
         void GetDiagonal(const gpu::Matrix<T, U, V> &mat, gpu::Vector<T, U, V> &vec)
         {
-            size_t max_dim = std::max(mat.shape().first, mat.shape().second);
-            cpu::CopyVectors(vec.size(), mat.data(), max_dim + 1, vec.data(), 1);
+            cpu::CopyVectors(vec.size(), mat.data(), mat.shape().first + 1, vec.data(), 1);
         };
 
         /// @brief Set the diagonal of a matrix

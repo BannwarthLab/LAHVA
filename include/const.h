@@ -66,7 +66,7 @@ namespace lahva
     static const char major_char = 'C';
 
     /// @brief Type alias for tensor shape representation as (rows, columns) pair.
-    using Shape = std::pair<std::uint32_t, std::uint32_t>; 
+    using Shape = std::pair<std::size_t, std::size_t>;
 
     /// @brief Runtime abstraction class representing the "left" side operand in BLAS operations.
     class BLASLeft
