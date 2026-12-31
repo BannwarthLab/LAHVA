@@ -99,6 +99,8 @@ if cc_id == 'intel' or cc_id == 'intel-llvm'
   intel_omp = cc.find_library('iomp5', required: false)
   if intel_omp.found()
     lib_deps += intel_omp
+    # The library alone is not enough: without this flag the OpenMP pragmas are ignored
+    add_project_arguments(['-qopenmp'], language: 'cpp')
   elif omp_dep.found()
     lib_deps += omp_dep
   endif
