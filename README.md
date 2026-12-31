@@ -118,7 +118,8 @@ Before building LAHVA, ensure the following dependencies are installed on your s
 - C++20 compatible compiler:
   - GCC (GNU 11.x+)
   - Intel C++ Compiler (2023.2.0+)
-- Meson 1.3.0+ or CMake 3.18+
+  - Microsoft Visual C++ (Visual Studio 2022), CPU only
+- Meson 1.8.1+ or CMake 3.18+
 
 **For CPU-Only Builds:**
 - BLAS library: OpenBLAS or Intel MKL (2023.2.0+)
@@ -164,6 +165,32 @@ cmake .. -DGPU=OFF
 make
 ctest
 ```
+
+### Windows (CPU only)
+
+With Visual C++ and [OpenBLAS](https://github.com/OpenMathLib/OpenBLAS/releases), in a "x64 Native Tools
+Command Prompt" that has OpenBLAS' `include` in `INCLUDE`, its `lib` in `LIB` and its `bin` in `PATH`. The
+linker looks for `openblas.lib`: copy OpenBLAS' `libopenblas.lib` to that name.
+
+With Meson, LAHVA is a static library:
+
+```bat
+meson setup _build -Dgpu=disabled -Dlapack=openblas -Ddefault_library=static
+meson compile -C _build
+meson test -C _build
+```
+
+With CMake it is a DLL, which has to be next to the programs that use it, or on `PATH`:
+
+```bat
+cmake -S . -B build -G Ninja -DGPU=OFF -DLAPACK_VENDOR=openblas -DCMAKE_PREFIX_PATH=C:/openblas
+cmake --build build
+ctest --test-dir build
+```
+
+With MKL instead of OpenBLAS, use `-Dlapack=mkl` or `-DLAPACK_VENDOR=mkl`. MKL and Intel's OpenMP
+(`libiomp5md`) have to be on the same three paths, as they are after oneAPI's `setvars.bat`. For Intel's compiler,
+also set `CC=icx` and `CXX=icx`; the 2023 version is too old for the current Visual C++.
 
 ### Using LAHVA as a Subproject
 

@@ -11,6 +11,7 @@
 #include <cmath>
 #include <complex>
 #include <limits>
+#include <string_view>
 #include "comparators.hpp"
 
 // Test result codes

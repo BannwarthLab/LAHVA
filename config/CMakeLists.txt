@@ -25,7 +25,8 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "Intel")
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "PGI" OR CMAKE_CXX_COMPILER_ID MATCHES "NVIDIA")
   add_compile_options(-Mbackslash -Mallocatable=03)
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "MSVC")
-  list(APPEND COMPILER_FLAGS "/Za")
+  # Standard C++, as with the other compilers; the sources are UTF-8
+  list(APPEND COMPILER_FLAGS "/permissive-" "/utf-8")
 endif()
 
 # Dependencies
@@ -60,6 +61,10 @@ if(LAPACK_VENDOR STREQUAL "mkl")
   target_link_libraries("${PROJECT_NAME}-lib" PUBLIC "BLAS::BLAS")
   find_package(LAPACK )
   target_link_libraries("${PROJECT_NAME}-lib" PUBLIC "LAPACK::LAPACK")
+  if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
+    # Intel's OpenMP, which MKL uses, also does the work of MSVC's own (vcomp): with both, each would start its threads
+    target_link_options("${PROJECT_NAME}-lib" PUBLIC "/NODEFAULTLIB:vcomp" "/NODEFAULTLIB:vcompd")
+  endif()
 elseif(LAPACK_VENDOR MATCHES "openblas")
   set(BLA_VENDOR OpenBLAS)
   find_package(BLAS REQUIRED)

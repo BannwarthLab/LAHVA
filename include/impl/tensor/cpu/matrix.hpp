@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <initializer_list>
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
@@ -280,7 +281,7 @@ namespace lahva
             if (row_major)
             {
 #pragma omp parallel for ordered schedule(static)
-                for (size_t i = 0; i < this->n_rows_; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(this->n_rows_); i++)
                 {
                     for (size_t j = 0; j < this->n_cols_; j++)
                     {
@@ -385,7 +386,7 @@ namespace lahva
         Matrix<T, Allocator> &Matrix<T, Allocator>::operator+=(T val)
         {
 #pragma omp for
-            for (size_t i = 0; i < data_size_(n_rows_, n_cols_); i++)
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(data_size_(n_rows_, n_cols_)); i++)
             {
                 this->data_[i] += val;
             }
@@ -412,19 +413,20 @@ namespace lahva
             const size_t mb = (n * sizeof(T)) % 1024 == 0 ? line : tile;
             const int64_t nb = static_cast<int64_t>((n + tile - 1) / tile);
             T *a = this->data_;
-#pragma omp parallel for collapse(2) schedule(dynamic) if (n * n * sizeof(T) >= (size_t(2) << 20))
-            for (int64_t bj = 0; bj < nb; ++bj)
-                for (int64_t bi = 0; bi < nb; ++bi)
-                {
-                    if (bi > bj)
-                        continue;
-                    const size_t i0 = bi * tile, j0 = bj * tile, i1 = std::min(i0 + tile, n), j1 = std::min(j0 + tile, n);
-                    for (size_t jb = j0; jb < j1; jb += mb)
-                        for (size_t ib = i0; ib < (bi == bj ? jb + 1 : i1); ib += mb)
-                            for (size_t j = jb; j < std::min(jb + mb, j1); ++j)
-                                for (size_t i = ib; i < (ib == jb ? j : std::min(ib + mb, i1)); ++i)
-                                    a[i + j * n] = a[j + i * n] = T(0.5) * (a[i + j * n] + a[j + i * n]);
-                }
+            // One loop over all pairs of tiles: collapse(2) is OpenMP 3, and MSVC has OpenMP 2
+#pragma omp parallel for schedule(dynamic) if (n * n * sizeof(T) >= (size_t(2) << 20))
+            for (int64_t b = 0; b < nb * nb; ++b)
+            {
+                const int64_t bj = b / nb, bi = b % nb;
+                if (bi > bj)
+                    continue;
+                const size_t i0 = bi * tile, j0 = bj * tile, i1 = std::min(i0 + tile, n), j1 = std::min(j0 + tile, n);
+                for (size_t jb = j0; jb < j1; jb += mb)
+                    for (size_t ib = i0; ib < (bi == bj ? jb + 1 : i1); ib += mb)
+                        for (size_t j = jb; j < std::min(jb + mb, j1); ++j)
+                            for (size_t i = ib; i < (ib == jb ? j : std::min(ib + mb, i1)); ++i)
+                                a[i + j * n] = a[j + i * n] = T(0.5) * (a[i + j * n] + a[j + i * n]);
+            }
         }
 
         /// @brief Implementation: Extract diagonal with stride stepping

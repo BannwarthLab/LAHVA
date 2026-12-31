@@ -321,7 +321,7 @@ namespace lahva
             const std::vector<int> &y_offsets = (trans == CblasNoTrans) ? a.get_row_offsets() : a.get_col_offsets();
 
             #pragma omp parallel for schedule(guided)
-            for (size_t i = 0; i < a.num_blocks(); ++i) {
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(a.num_blocks()); ++i) {
                 Shape block_shape = a.get_block_shape(i);
                 BLAS_INT m = static_cast<BLAS_INT>(block_shape.first);
                 BLAS_INT n = static_cast<BLAS_INT>(block_shape.second);
@@ -365,7 +365,7 @@ namespace lahva
             const std::vector<int> &y_offsets = (trans == CblasNoTrans) ? a.get_row_offsets() : a.get_col_offsets();
 
             #pragma omp parallel for schedule(guided)
-            for (size_t i = 0; i < a.num_blocks(); ++i) {
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(a.num_blocks()); ++i) {
                 Shape block_shape = a.get_block_shape(i);
                 BLAS_INT m = static_cast<BLAS_INT>(block_shape.first);
                 BLAS_INT n = static_cast<BLAS_INT>(block_shape.second);

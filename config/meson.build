@@ -61,8 +61,21 @@ elif cc_id == 'pgi' or cc_id == 'nvidia_hpc'
   )
 endif
 
-stdcpp = c.find_library('stdc++')
-lib_deps += stdcpp
+# MSVC links its C++ library by itself
+is_msvc = cc.get_argument_syntax() == 'msvc'
+if not is_msvc
+  lib_deps += c.find_library('stdc++')
+endif
+
+# LAHVA exports nothing from a DLL, and without exports there is no import library to link with
+if is_msvc and get_option('default_library') != 'static'
+  error('With MSVC, LAHVA is a static library: set -Ddefault_library=static')
+endif
+
+if is_msvc
+  # Standard C++, as with the other compilers; the sources are UTF-8
+  add_project_arguments(['/permissive-', '/utf-8'], language: 'cpp')
+endif
 
 code = '''
   extern "C" {void dgetrf_(
@@ -110,7 +123,7 @@ if lapack_vendor == 'auto'
     lapack_vendor = 'mkl'
   endif
 
-  if cc_id == 'intel-llvm'
+  if cc_id == 'intel-llvm' or cc_id == 'intel-llvm-cl'
     lapack_vendor = 'mkl'
   endif
  
@@ -133,11 +146,20 @@ if lapack_vendor == 'mkl'
   elif cc_id == 'gcc'
     mkl_dep += cc.find_library('mkl_gf_lp64')
     mkl_dep += cc.find_library('mkl_gnu_thread')
+  elif is_msvc
+    # MSVC, and Intel's compiler on Windows: MKL's DLLs, and the OpenMP they use
+    mkl_dep += cc.find_library('mkl_intel_lp64_dll')
+    mkl_dep += cc.find_library('mkl_intel_thread_dll')
+    mkl_dep += cc.find_library('libiomp5md')
+    if cc_id == 'msvc'
+      # Intel's OpenMP also does the work of MSVC's own (vcomp): with both, each would start its threads
+      mkl_dep += declare_dependency(link_args: ['/NODEFAULTLIB:vcomp', '/NODEFAULTLIB:vcompd'])
+    endif
   else
     error('MKL not supported for this compiler')
   endif
 
-  mkl_dep += cc.find_library('mkl_core')
+  mkl_dep += cc.find_library(is_msvc ? 'mkl_core_dll' : 'mkl_core')
   lib_deps += mkl_dep
 
 elif lapack_vendor == 'mkl-rt'
@@ -158,7 +180,7 @@ elif lapack_vendor == 'openblas'
   if fs.exists('/usr/include/x86_64-linux-gnu/openblas')
     inc_dirs += include_directories('/usr/include/x86_64-linux-gnu/openblas')
   endif
-  if not cc.links(code, dependencies: openblas_dep, name: 'lapack_dsytrs', args: ['-lopenblas'] )
+  if not cc.links(code, dependencies: openblas_dep, name: 'lapack_dsytrs', args: is_msvc ? [] : ['-lopenblas'])
     lapack_dep = dependency('lapack', required: false)
     
     if not lapack_dep.found()

@@ -63,7 +63,7 @@ namespace lahva
             if (transa == CblasNoTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -74,7 +74,7 @@ namespace lahva
             else if (transa == CblasNoTrans && transb == CblasTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -85,7 +85,7 @@ namespace lahva
             else if (transa == CblasTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -96,7 +96,7 @@ namespace lahva
             else
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -156,7 +156,7 @@ namespace lahva
             if (transa == CblasNoTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -167,7 +167,7 @@ namespace lahva
             else if (transa == CblasNoTrans && transb == CblasTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -178,7 +178,7 @@ namespace lahva
             else if (transa == CblasTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -189,7 +189,7 @@ namespace lahva
             else
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -248,7 +248,7 @@ namespace lahva
             if (transa == CblasNoTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -259,7 +259,7 @@ namespace lahva
             else if (transa == CblasNoTrans && transb == CblasTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -270,7 +270,7 @@ namespace lahva
             else if (transa == CblasTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -281,7 +281,7 @@ namespace lahva
             else
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -341,7 +341,7 @@ namespace lahva
             if (transa == CblasNoTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -352,7 +352,7 @@ namespace lahva
             else if (transa == CblasNoTrans && transb == CblasTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -363,7 +363,7 @@ namespace lahva
             else if (transa == CblasTrans && transb == CblasNoTrans)
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {
@@ -374,7 +374,7 @@ namespace lahva
             else
             {
 #pragma omp parallel for collapse(2)
-                for (size_t i = 0; i < m; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(m); i++)
                 {
                     for (size_t j = 0; j < n; j++)
                     {

@@ -20,6 +20,11 @@ option(LAPACK_VENDOR "Specify LAPACK vendor" "auto")
 option(CUSTOM_LIBRARIES "Custom libraries for LAPACK" "")
 #option(CUDA_ARCHITECTURES "NVIDIA Compute Capability (list of strings)" "89;86;80")
 
+# Windows finds lahva.dll only next to the program that needs it: build the tests and examples there
+if(WIN32 AND NOT CMAKE_RUNTIME_OUTPUT_DIRECTORY)
+  set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/bin")
+endif()
+
 add_library(
   "${PROJECT_NAME}-lib" SHARED
 )
@@ -101,7 +106,7 @@ target_sources(
 message(STATUS "Compile flags " ${COMPILER_FLAGS})
 # LAHVA library target
 add_compile_definitions(${PRE_FLAGS})
-target_compile_options(${PROJECT_NAME}-lib PUBLIC $<$<COMPILE_LANGUAGE:CXX>:  ${COMPILER_FLAGS}>)
+target_compile_options(${PROJECT_NAME}-lib PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:${COMPILER_FLAGS}>")
 
 if (GPU)
 target_include_directories(

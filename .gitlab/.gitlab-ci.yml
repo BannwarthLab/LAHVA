@@ -6,18 +6,22 @@
 # The builds run in a child pipeline: all setups (all-cpu and all-gpu), each on its OS, the CPU
 # setups on the cpu runner, the CUDA setups on the gpu runner (tcgm-cicd-meson-gpu,
 # tcgm-cicd-cmake-gpu): CUDA 12.5 on RL9, CUDA 13.0 on RL10.
+# Windows (Win2025) has CPU setups only: MSVC with OpenBLAS, MKL 2023 and MKL 2025, and Intel 2025 with
+# MKL 2025. Not Intel 2023: the C++ headers of MSVC, which it uses on Windows, refuse it.
+#
+# TODO: back to @0 once tcgm-cicd has a release with Windows; until then it is on this branch.
 
 include:
-  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/base@0
-  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/toolchain-meson@0
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/base@windows-runners
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/toolchain-meson@windows-runners
     inputs:
-      os: [RL9, RL10]
+      os: [RL9, RL10, Win2025]
       setups: [all-cpu, all-gpu]  # the CUDA setups too
       buildtype: debug
-  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/toolchain-cmake@0
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/toolchain-cmake@windows-runners
     inputs:
-      os: [RL9, RL10]  # os and setups the same as toolchain-meson's: they share the child pipeline
+      os: [RL9, RL10, Win2025]  # os and setups the same as toolchain-meson's: they share the child pipeline
       setups: [all-cpu, all-gpu]
-  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/docs-doxygen@0
+  - component: $CI_SERVER_FQDN/rwth-bannwarthlab/tcgm-cicd/docs-doxygen@windows-runners
     inputs:
       doxyfile: .gitlab/Doxyfile  # run from the repository root, as before

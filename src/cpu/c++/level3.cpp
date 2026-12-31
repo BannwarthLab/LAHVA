@@ -168,8 +168,8 @@ namespace lahva
             );
 #else
             // OpenMP-parallelized fallback for non-MKL BLAS
-#pragma omp parallel for collapse(1)
-            for (size_t i = 0; i < max_blocks; ++i) {
+#pragma omp parallel for
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(max_blocks); ++i) {
                 Shape block_shape = a.get_block_shape(i);
                 BLAS_INT block_m = static_cast<BLAS_INT>(block_shape.first);
                 BLAS_INT block_k = static_cast<BLAS_INT>(block_shape.second);
@@ -318,8 +318,8 @@ namespace lahva
             );
 #else
             // OpenMP-parallelized fallback for non-MKL BLAS
-#pragma omp parallel for collapse(1)
-            for (size_t i = 0; i < a.num_blocks(); ++i) {
+#pragma omp parallel for
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(a.num_blocks()); ++i) {
                 Shape block_shape = a.get_block_shape(i);
                 BLAS_INT block_m = static_cast<BLAS_INT>(block_shape.first);
                 BLAS_INT block_k = static_cast<BLAS_INT>(block_shape.second);
@@ -473,8 +473,8 @@ namespace lahva
             );
 #else
             // OpenMP-parallelized fallback for non-MKL BLAS
-#pragma omp parallel for collapse(1)
-            for (size_t i = 0; i < b.num_blocks(); ++i) {
+#pragma omp parallel for
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(b.num_blocks()); ++i) {
                 Shape block_shape = b.get_block_shape(i);
                 BLAS_INT block_k = static_cast<BLAS_INT>(block_shape.first);
                 BLAS_INT block_n = static_cast<BLAS_INT>(block_shape.second);
@@ -630,8 +630,8 @@ namespace lahva
             );
 #else
             // OpenMP-parallelized fallback for non-MKL BLAS
-#pragma omp parallel for collapse(1)
-            for (size_t i = 0; i < b.num_blocks(); ++i) {
+#pragma omp parallel for
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(b.num_blocks()); ++i) {
                 Shape block_shape = b.get_block_shape(i);
                 BLAS_INT block_k = static_cast<BLAS_INT>(block_shape.first);
                 BLAS_INT block_n = static_cast<BLAS_INT>(block_shape.second);
@@ -764,7 +764,7 @@ namespace lahva
 #else
             // OpenMP-parallelized fallback for non-MKL BLAS; block costs can vary a lot, so don't split them evenly
 #pragma omp parallel for schedule(guided)
-            for (size_t i = 0; i < num_blocks; ++i) {
+            for (std::int64_t i = 0; i < static_cast<std::int64_t>(num_blocks); ++i) {
                 const Shape sa = a.get_block_shape(i);
                 const Shape sb = b.get_block_shape(i);
                 const BLAS_INT m = static_cast<BLAS_INT>((transa != CblasNoTrans) ? sa.second : sa.first);

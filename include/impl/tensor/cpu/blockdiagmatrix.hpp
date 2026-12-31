@@ -331,7 +331,7 @@ namespace lahva
                 Shape s = m.shape();
                 size_t min_dim = std::min(s.first, s.second);
 #pragma omp for
-                for (size_t i = 0; i < min_dim; i++)
+                for (std::int64_t i = 0; i < static_cast<std::int64_t>(min_dim); i++)
                     m(i, i) = diag[offset + i];
                 offset += min_dim;
             }
