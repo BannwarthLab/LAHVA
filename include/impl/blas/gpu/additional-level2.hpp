@@ -49,6 +49,32 @@ namespace lahva
         void AddMatrices(const CudaRuntime& cudart, const Matrix_<T>& a, const Matrix_<T>& b, Matrix_<T>& c,
         const T alpha = 1.0 , const T beta = 1.0, const char* Ta = "N", const char* Tb = "N");
 
+        /// @brief Multiply a diagonal matrix with a dense matrix: C = diag(d) * A
+        ///
+        /// Scales row i of A by d[i].
+        /// C may be the same matrix as A, in which case A is overwritten.
+        ///
+        /// @tparam T Numerical element type (double, float).
+        /// @param cudart CUDA runtime instance.
+        /// @param d Diagonal of the diagonal matrix, length m.
+        /// @param a Input GPU matrix A, shape (m x n).
+        /// @param c Output GPU matrix C, shape (m x n) (overwritten with the result).
+        template <typename T>
+        void DiagMatrixProduct(const CudaRuntime &cudart, const Vector_<T> &d, const Matrix_<T> &a, Matrix_<T> &c);
+
+        /// @brief Multiply a dense matrix with a diagonal matrix: C = A * diag(d)
+        ///
+        /// Scales column j of A by d[j].
+        /// C may be the same matrix as A, in which case A is overwritten.
+        ///
+        /// @tparam T Numerical element type (double, float).
+        /// @param cudart CUDA runtime instance.
+        /// @param a Input GPU matrix A, shape (m x n).
+        /// @param d Diagonal of the diagonal matrix, length n.
+        /// @param c Output GPU matrix C, shape (m x n) (overwritten with the result).
+        template <typename T>
+        void DiagMatrixProduct(const CudaRuntime &cudart, const Matrix_<T> &a, const Vector_<T> &d, Matrix_<T> &c);
+
         /// @brief Computes scaled symmetric product using ON2 scaling (GPU).
         ///
         /// Computes matrix_out = scaling1 * matrix1 * scaling2 * matrix2 where scaling factors are diagonal.

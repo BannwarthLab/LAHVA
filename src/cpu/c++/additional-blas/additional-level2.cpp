@@ -385,5 +385,72 @@ namespace lahva
 
 #endif
         };
+
+        /// @brief Kernel for the product of a diagonal and a dense matrix.
+        ///
+        /// @param side CblasLeft for diag(d) * A, CblasRight for A * diag(d).
+        /// @param d Diagonal, length m (left) or n (right).
+        /// @param a Input matrix A, shape (m x n).
+        /// @param c Output matrix C, shape (m x n), may be the same matrix as A.
+        template <typename T>
+        static void diag_matrix_kernel(const CBLAS_SIDE side, const Vector_<T> &d, const Matrix_<T> &a, Matrix_<T> &c)
+        {
+            size_t m, n;
+            std::tie(m, n) = check_size_diag(d, a, c, side);
+
+            const T *diag = d.data();
+#pragma omp parallel for
+            for (std::int64_t j = 0; j < static_cast<std::int64_t>(n); j++)
+            {
+                const T *a_col = a.data() + j * m;
+                T *c_col = c.data() + j * m;
+                if (side == CblasLeft)
+                {
+                    for (size_t i = 0; i < m; i++)
+                        c_col[i] = diag[i] * a_col[i];
+                }
+                else
+                {
+                    const T d_j = diag[j];
+                    for (size_t i = 0; i < m; i++)
+                        c_col[i] = a_col[i] * d_j;
+                }
+            }
+        }
+
+        /// @brief Multiply a diagonal matrix with a dense matrix: C = diag(d) * A
+        ///
+        /// Scales row i of A by d[i].
+        /// C may be the same matrix as A, in which case A is overwritten.
+        ///
+        /// @tparam T Numerical element type (double, float).
+        /// @param d Diagonal of the diagonal matrix, length m.
+        /// @param a Input matrix A, shape (m x n).
+        /// @param c Output matrix C, shape (m x n) (overwritten with the result).
+        template <typename T>
+        void DiagMatrixProduct(const Vector_<T> &d, const Matrix_<T> &a, Matrix_<T> &c)
+        {
+            diag_matrix_kernel(CblasLeft, d, a, c);
+        }
+
+        /// @brief Multiply a dense matrix with a diagonal matrix: C = A * diag(d)
+        ///
+        /// Scales column j of A by d[j].
+        /// C may be the same matrix as A, in which case A is overwritten.
+        ///
+        /// @tparam T Numerical element type (double, float).
+        /// @param a Input matrix A, shape (m x n).
+        /// @param d Diagonal of the diagonal matrix, length n.
+        /// @param c Output matrix C, shape (m x n) (overwritten with the result).
+        template <typename T>
+        void DiagMatrixProduct(const Matrix_<T> &a, const Vector_<T> &d, Matrix_<T> &c)
+        {
+            diag_matrix_kernel(CblasRight, d, a, c);
+        }
+
+        template void DiagMatrixProduct(const Vector_<double> &, const Matrix_<double> &, Matrix_<double> &);
+        template void DiagMatrixProduct(const Matrix_<double> &, const Vector_<double> &, Matrix_<double> &);
+        template void DiagMatrixProduct(const Vector_<float> &, const Matrix_<float> &, Matrix_<float> &);
+        template void DiagMatrixProduct(const Matrix_<float> &, const Vector_<float> &, Matrix_<float> &);
     } // namespace cpu
 } // namespace lahva

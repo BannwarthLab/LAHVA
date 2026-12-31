@@ -283,6 +283,37 @@ namespace lahva{
         return std::make_tuple(nrowc, ncolc);
     };
 
+    /// @brief Validate dimensions for the product of a diagonal and a dense matrix.
+    ///
+    /// Asserts that C has the shape of A, and that the length of the diagonal equals the
+    /// row count of A (diagonal on the left) or the column count of A (diagonal on the right).
+    ///
+    /// @tparam T Element type of the vector and matrices.
+    /// @param d Diagonal of the diagonal matrix.
+    /// @param a Input matrix A.
+    /// @param c Output matrix C.
+    /// @param side Side of the diagonal matrix (CblasLeft or CblasRight).
+    /// @return Tuple of (nrow, ncol) - row and column counts of A and C.
+    template<typename T>
+    std::tuple<BLAS_INT, BLAS_INT> check_size_diag(const Vector_<T>& d, const Matrix_<T>& a, const Matrix_<T>& c, CBLAS_SIDE side)
+    {
+        Shape s = a.shape();
+        BLAS_INT nrow = s.first;
+        BLAS_INT ncol = s.second;
+
+        assert(c.shape() == s);
+        if (side == CblasLeft)
+        {
+            assert(d.size() == s.first);
+        }
+        else
+        {
+            assert(d.size() == s.second);
+        }
+
+        return std::make_tuple(nrow, ncol);
+    };
+
     /// @brief Validate triangular matrix and vector dimensions for triangular matrix-vector solve.
     ///
     /// Checks that a triangular matrix and input vector have compatible dimensions

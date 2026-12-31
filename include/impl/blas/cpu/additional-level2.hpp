@@ -60,6 +60,40 @@ namespace lahva
             (AddMatrices(args...));
         }
 
+        /// @brief Multiply a diagonal matrix with a dense matrix: C = diag(d) * A
+        ///
+        /// Scales row i of A by d[i].
+        /// C may be the same matrix as A, in which case A is overwritten.
+        ///
+        /// @tparam T Numerical element type (double, float).
+        /// @param d Diagonal of the diagonal matrix, length m.
+        /// @param a Input matrix A, shape (m x n).
+        /// @param c Output matrix C, shape (m x n) (overwritten with the result).
+        template <typename T>
+        void DiagMatrixProduct(const Vector_<T> &d, const Matrix_<T> &a, Matrix_<T> &c);
+
+        /// @brief Multiply a dense matrix with a diagonal matrix: C = A * diag(d)
+        ///
+        /// Scales column j of A by d[j].
+        /// C may be the same matrix as A, in which case A is overwritten.
+        ///
+        /// @tparam T Numerical element type (double, float).
+        /// @param a Input matrix A, shape (m x n).
+        /// @param d Diagonal of the diagonal matrix, length n.
+        /// @param c Output matrix C, shape (m x n) (overwritten with the result).
+        template <typename T>
+        void DiagMatrixProduct(const Matrix_<T> &a, const Vector_<T> &d, Matrix_<T> &c);
+
+        /// @brief Runtime-dispatching overload that allows passing a CPURuntime first.
+        ///
+        /// The runtime parameter is ignored for CPU implementations but this overload
+        /// mirrors the signatures used for GPU/CUDA dispatching.
+        template <typename... Args>
+        void DiagMatrixProduct(const CPURuntime &rt_, Args &&...args)
+        {
+            (DiagMatrixProduct(args...));
+        }
+
     } // namespace gpu
 
 } // namespace lahva
